@@ -33,7 +33,14 @@ async function isAdmin(req: Request) {
     return p.sub === "secretez-career-admin" && p.exp > Math.floor(Date.now()/1000);
   } catch { return false; }
 }
-const participants: Record<string,string> = { phupha: "ภูผา", gunner: "กันเนอร์", ploom: "ปลื้ม" };\nconst participantOrder = ["phupha", "gunner", "ploom"];\nasync function getNextParticipant() {\n  const { data, error } = await db.from("career_submissions").select("participant");\n  if (error) throw error;\n  const completed = new Set((data ?? []).map(row => row.participant));\n  return participantOrder.find(id => !completed.has(id)) ?? null;\n}
+const participants: Record<string,string> = { phupha: "ภูผา", gunner: "กันเนอร์", ploom: "ปลื้ม" };
+const participantOrder = ["phupha", "gunner", "ploom"];
+async function getNextParticipant() {
+  const { data, error } = await db.from("career_submissions").select("participant");
+  if (error) throw error;
+  const completed = new Set((data ?? []).map(row => row.participant));
+  return participantOrder.find(id => !completed.has(id)) ?? null;
+}
 const questions = [
   "ถ้าต้องอธิบายตัวตนของภูผา ทั้งบุคลิก นิสัย วิธีคิด และจุดเด่น คุณจะอธิบายว่าอย่างไร? ขอเหตุการณ์จริงที่แสดงให้เห็นชัดเจน",
   "คุณคิดว่าภูผาถนัดหรือสนใจอะไรเป็นพิเศษ และมีจุดแข็งหรือจุดที่ควรพัฒนาอะไรบ้าง? เล่าตัวอย่างจากสิ่งที่เคยเห็น",
