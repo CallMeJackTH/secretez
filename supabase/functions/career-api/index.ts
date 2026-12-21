@@ -57,62 +57,26 @@ function splitTextSafely(value: string, maxCodePoints: number): string[] {
   return parts;
 }
 
-async function telegram(participant: string, respondentName: string, answers: string[]) {
+async function telegram(respondentName: string, answers: string[]) {
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
   const chatId = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
-  if (!token || !chatId) throw new Error("Telegram is not configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID");
-  const name = participants[participant];
-  const makeHeader = () =>
-    "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n" +
-    "━━━━━━━━━━━━━━━━━━━━\n" +
-    "👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n" +
-    "🎯 <b>บุคคลที่ประเมิน:</b> " + name + "\n" +
-    "🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n" +
-    "📋 <b>จำนวนคำถาม:</b> " + answers.length + " ข้อ\n" +
-    "━━━━━━━━━━━━━━━━━━━━\n";
-
-  const escapeHtml = (value: string) =>
-    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-  const messages: string[] = [];
-  let current = makeHeader();
-
+  if (!token || !chatId) throw new Error("Telegram is not configured");
+  const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const chunks: string[] = [];
+  let current = "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n📋 <b>แบบประเมิน:</b> ครบทั้ง 3 คน (9 คำถาม)\n🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n";
   for (let i = 0; i < answers.length; i++) {
-    const answer = String(answers[i] ?? "").replace(/\r\n?/g, "\n").trim();
-    const pieces = splitTextSafely(answer, 3000);
-    for (let part = 0; part < pieces.length; part++) {
-      const heading = part === 0
-        ? "<b>" + String(i + 1).padStart(2, "0") + ". " + questionFor(i, participant) + "</b>\n"
-        : "<i>(ต่อเนื่อง)</i>\n";
-      const section = heading + escapeHtml(pieces[part]) + "\n\n";
-      if (current.length + section.length > 3900) {
-        messages.push(current);
-        current = makeHeader();
-        // Keep the question context when a long answer continues in a new Telegram message.
-        if (part > 0) {
-          current += "<b>" + String(i + 1).padStart(2, "0") + ". " + questionFor(i, participant) + "</b>\n";
-        }
-      }
-      current += section;
-    }
+    const person = participantOrder[Math.floor(i / 3)];
+    const questionIndex = i % 3;
+    const header = i % 3 === 0 ? "\n🎯 <b>ความคิดเห็นเกี่ยวกับ" + participants[person] + "</b>\n" : "";
+    const section = header + "<b>" + String(questionIndex + 1).padStart(2, "0") + ". " + questionFor(questionIndex, person) + "</b>\n" + escapeHtml(String(answers[i]).trim()) + "\n\n";
+    if (current.length + section.length > 3900) { chunks.push(current); current = "🧭 <b>SECRETEZ — ต่อเนื่อง</b>\n👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n"; }
+    current += section;
   }
-
-  if (current.trim()) messages.push(current);
-  for (const message of messages) {
-    const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: message,
-        parse_mode: "HTML",
-        disable_web_page_preview: true
-      })
-    });
+  if (current.trim()) chunks.push(current);
+  for (const message of chunks) {
+    const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({chat_id:chatId,text:message,parse_mode:"HTML",disable_web_page_preview:true}) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.ok) {
-      throw new Error("Telegram API " + response.status + ": " + String(result.description ?? "Unknown Telegram error"));
-    }
+    if (!response.ok || !result.ok) throw new Error("Telegram API " + response.status + ": " + String(result.description ?? "Unknown error"));
   }
 }
 Deno.serve(async (req: Request) => {
@@ -120,27 +84,22 @@ Deno.serve(async (req: Request) => {
   const route = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   try {
-    if (route === "questions" && req.method === "GET") return out({ questions, participants, nextParticipant: await getNextParticipant() });
+    if (route === "questions" && req.method === "GET") return out({ questions, participants });
     if (route === "submit" && req.method === "POST") {
-      const participant = String(body.participant ?? "");
-      const answers = body.answers;
       const respondentName = String(body.respondentName ?? "").trim().slice(0, 80);
+      const answers = body.answers;
       if (!respondentName) return out({ error: "respondent_name_required" }, 400);
-      if (!participants[participant]) return out({ error: "invalid_participant" }, 400);
-      const nextParticipant = await getNextParticipant();
-      if (participant !== nextParticipant) return out({ error: "wrong_submission_order", nextParticipant, nextParticipantName: nextParticipant ? participants[nextParticipant] : null }, 409);
-      if (!Array.isArray(answers) || answers.length !== questions.length || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || v.length > 5000)) return out({ error: "all_answers_required" }, 400);
-      const { data, error } = await db.from("career_submissions").insert({ participant, respondent_name: respondentName, answers }).select("id").single();
-      if (error?.code === "23505") return out({ error: "already_submitted" }, 409);
+      if (!Array.isArray(answers) || answers.length !== 9 || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || v.length > 5000)) return out({ error: "all_nine_answers_required" }, 400);
+      const { data, error } = await db.from("career_assessments").insert({ respondent_name: respondentName, answers }).select("id").single();
       if (error) throw error;
       try {
-        await telegram(participant, respondentName, answers);
-        await db.from("career_submissions").update({ telegram_sent: true, telegram_error: null }).eq("id", data.id);
+        await telegram(respondentName, answers);
+        await db.from("career_assessments").update({ telegram_sent: true, telegram_error: null }).eq("id", data.id);
         return out({ ok: true, telegramSent: true });
       } catch (e) {
         const message = e instanceof Error ? e.message : "delivery_error";
-        await db.from("career_submissions").update({ telegram_sent: false, telegram_error: message }).eq("id", data.id);
-        return out({ ok: true, telegramSent: false, message: "บันทึกคำตอบแล้ว แต่ส่ง Telegram ไม่สำเร็จ กรุณาตรวจการตั้งค่า Bot Token และ Chat ID" }, 202);
+        await db.from("career_assessments").update({ telegram_sent: false, telegram_error: message }).eq("id", data.id);
+        return out({ ok: true, telegramSent: false, message: "บันทึกคำตอบแล้ว แต่ส่ง Telegram ไม่สำเร็จ" }, 202);
       }
     }
     if (route === "admin-login" && req.method === "POST") {
@@ -151,38 +110,32 @@ Deno.serve(async (req: Request) => {
     if (route.startsWith("admin-")) {
       if (!await isAdmin(req)) return out({ error: "admin_unauthorized" }, 401);
       if (route === "admin-overview" && req.method === "GET") {
-        const { data, error } = await db.from("career_submissions").select("id,participant,respondent_name,answers,submitted_at,telegram_sent,telegram_error");
+        const { data, error } = await db.from("career_assessments").select("id,respondent_name,answers,submitted_at,telegram_sent,telegram_error").order("submitted_at", { ascending: false });
         if (error) throw error;
-        const order = new Map(participantOrder.map((id, index) => [id, index]));
-        const submissions = (data ?? []).sort((a, b) => (order.get(a.participant) ?? 99) - (order.get(b.participant) ?? 99));
-        return out({ participants, questions, submissions });
+        return out({ participants, questions, submissions: data ?? [] });
       }
       if (route === "admin-retry-telegram" && req.method === "POST") {
-        const participant = String(body.participant ?? "");
-        if (participant && !participants[participant]) return out({ error: "invalid_participant" }, 400);
-        let query = db.from("career_submissions").select("id,participant,respondent_name,answers").eq("telegram_sent", false).order("submitted_at");
-        if (participant) query = query.eq("participant", participant);
-        const { data: pending, error: fetchError } = await query;
-        if (fetchError) throw fetchError;
+        const { data: pending, error } = await db.from("career_assessments").select("id,respondent_name,answers").eq("telegram_sent", false).order("submitted_at");
+        if (error) throw error;
         const results = [];
         for (const row of pending ?? []) {
           try {
-            await telegram(row.participant, row.respondent_name ?? "ไม่ระบุชื่อ", row.answers);
-            const { error: updateError } = await db.from("career_submissions").update({ telegram_sent: true, telegram_error: null }).eq("id", row.id);
+            await telegram(row.respondent_name, row.answers);
+            const { error: updateError } = await db.from("career_assessments").update({ telegram_sent: true, telegram_error: null }).eq("id", row.id);
             if (updateError) throw updateError;
-            results.push({ participant: row.participant, sent: true });
+            results.push({ id: row.id, respondent_name: row.respondent_name, sent: true });
           } catch (e) {
             const message = e instanceof Error ? e.message : "delivery_error";
-            await db.from("career_submissions").update({ telegram_sent: false, telegram_error: message }).eq("id", row.id);
-            results.push({ participant: row.participant, sent: false, error: message });
+            await db.from("career_assessments").update({ telegram_error: message }).eq("id", row.id);
+            results.push({ id: row.id, respondent_name: row.respondent_name, sent: false, error: message });
           }
         }
         return out({ ok: true, attempted: results.length, sent: results.filter(x => x.sent).length, failed: results.filter(x => !x.sent).length, results });
       }
       if (route === "admin-reset" && req.method === "POST") {
-        const participant = String(body.participant ?? "");
-        if (!participants[participant]) return out({ error: "invalid_participant" }, 400);
-        const { error } = await db.from("career_submissions").delete().eq("participant", participant);
+        const id = String(body.id ?? "");
+        if (!id) return out({ error: "assessment_id_required" }, 400);
+        const { error } = await db.from("career_assessments").delete().eq("id", id);
         if (error) throw error;
         return out({ ok: true });
       }
