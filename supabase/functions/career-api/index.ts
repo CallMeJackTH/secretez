@@ -128,7 +128,8 @@ Deno.serve(async (req: Request) => {
       } catch (e) {
         const message = e instanceof Error ? e.message : "delivery_error";
         await db.from("career_assessments").update({ telegram_sent: false, telegram_error: message }).eq("id", data.id);
-        const reward = await getRewardSettings();\n        return out({ ok: true, telegramSent: false, message: "บันทึกคำตอบแล้ว แต่ส่ง Telegram ไม่สำเร็จ", reward: { enabled: reward.enabled && !!reward.reward_code, code: reward.enabled ? reward.reward_code : "", message: reward.reward_message } }, 202);
+        const reward = await getRewardSettings();
+        return out({ ok: true, telegramSent: false, message: "บันทึกคำตอบแล้ว แต่ส่ง Telegram ไม่สำเร็จ", reward: { enabled: reward.enabled && !!reward.reward_code, code: reward.enabled ? reward.reward_code : "", message: reward.reward_message } }, 202);
       }
     }
     if (route === "admin-login" && req.method === "POST") {
