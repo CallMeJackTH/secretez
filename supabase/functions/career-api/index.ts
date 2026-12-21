@@ -1,9 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const origin = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
 const cors = {
-  "Access-Control-Allow-Origin": origin,
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-admin-jwt",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Vary": "Origin",
@@ -36,45 +35,77 @@ async function isAdmin(req: Request) {
 }
 const participants: Record<string,string> = { phupha: "ภูผา", gunner: "Gunner", ploom: "Ploom" };
 const questions = [
-"ถ้าต้องอธิบายตัวตนของภูผาให้คนที่ไม่เคยรู้จักฟัง คุณจะอธิบายว่าอย่างไร?",
-"นิสัยหรือพฤติกรรมอะไรของภูผาที่เห็นได้ชัดที่สุด? ยกตัวอย่างเหตุการณ์ประกอบ",
-"เมื่อเจอปัญหาหรือเรื่องยาก ภูผามักคิดและลงมือแก้ไขอย่างไร?",
-"คุณคิดว่าภูผามีความสามารถหรือจุดแข็งด้านใดมากที่สุด? เพราะอะไร?",
-"ภูผามีข้อจำกัด จุดอ่อน หรือนิสัยใดที่อาจเป็นอุปสรรคต่อการทำงาน?",
-"วิชา งานอดิเรก หรือกิจกรรมแบบใดที่ภูผาทำได้ดีหรือสนใจเป็นพิเศษ?",
-"ภูผาทำงานคนเดียวหรือทำงานเป็นทีมได้ดีกว่า? อธิบายจากสิ่งที่สังเกต",
-"ภูผาดูสนใจการสร้างสิ่งใหม่ การแก้ปัญหา การวางแผน/บริหาร หรือการค้นคว้ามากที่สุด? เพราะอะไร?",
-"เมื่อเจอสถานการณ์กดดัน ผิดพลาด หรือไม่เป็นไปตามแผน ภูผามักตอบสนองอย่างไร?",
-"สภาพแวดล้อมการทำงานแบบใดน่าจะเหมาะกับภูผา? เช่น อิสระสูง มีทีม มีเป้าหมายชัด หรือเปลี่ยนแปลงตลอดเวลา",
-"อะไรดูเป็นแรงจูงใจสำคัญของภูผา? เช่น ความสำเร็จ รายได้ การช่วยเหลือคน ความท้าทาย หรือการได้สร้างผลงาน",
-"จากสิ่งที่คุณรู้จัก คุณคิดว่าอาชีพใดเหมาะกับภูผามากที่สุด? อธิบายเหตุผล",
-"มีหลักฐานหรือเหตุการณ์ใดที่ทำให้คุณคิดว่าอาชีพนั้นเหมาะกับภูผา?",
-"คุณจินตนาการว่าภูผาจะทำงานหรือใช้ชีวิตอย่างไรในอีก 5–10 ปี?",
-"ถ้าจะให้คำแนะนำเรื่องการเลือกอาชีพแก่ภูผาได้เพียงหนึ่งข้อ คุณจะบอกว่าอะไร?"
+  "ถ้าต้องอธิบายตัวตนของภูผา ทั้งบุคลิก นิสัย วิธีคิด และจุดเด่น คุณจะอธิบายว่าอย่างไร? ขอเหตุการณ์จริงที่แสดงให้เห็นชัดเจน",
+  "คุณคิดว่าภูผาถนัดหรือสนใจอะไรเป็นพิเศษ และมีจุดแข็งหรือจุดที่ควรพัฒนาอะไรบ้าง? เล่าตัวอย่างจากสิ่งที่เคยเห็น",
+  "ในอนาคตคุณคิดว่าอาชีพหรือสายงานแบบไหนเหมาะกับภูผามากที่สุด เพราะอะไร? อธิบายโดยเชื่อมโยงกับนิสัย ความสามารถ ความสนใจ และยกหลักฐานประกอบ"
 ];
+function splitTextSafely(value: string, maxCodePoints: number): string[] {
+  const characters = Array.from(value);
+  if (characters.length === 0) return ["—"];
+  const parts: string[] = [];
+  for (let offset = 0; offset < characters.length; offset += maxCodePoints) {
+    parts.push(characters.slice(offset, offset + maxCodePoints).join(""));
+  }
+  return parts;
+}
+
 async function telegram(participant: string, answers: string[]) {
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
   const chatId = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
   if (!token || !chatId) throw new Error("Telegram is not configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID");
   const name = participants[participant];
-  let message = "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n";
-  message += "━━━━━━━━━━━━━━━━━━━━\n";
-  message += "👤 <b>ผู้ตอบ:</b> " + name + "\n";
-  message += "🎯 <b>บุคคลที่ประเมิน:</b> ภูผา\n";
-  message += "🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n";
-  message += "📋 <b>จำนวนคำถาม:</b> " + answers.length + " ข้อ\n";
-  message += "━━━━━━━━━━━━━━━━━━━━\n";
-  answers.forEach((answer, i) => {
-    const safe = answer.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    message += "\n<b>" + String(i+1).padStart(2,"0") + ". " + questions[i] + "</b>\n" + (safe || "—") + "\n";
-  });
-  if (message.length > 3900) message = message.slice(0, 3850) + "\n\n…ข้อความถูกตัดเพื่อให้ Telegram รับได้";
-  const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: "HTML", disable_web_page_preview: true })
-  });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !result.ok) throw new Error("Telegram delivery failed");
+  const makeHeader = () =>
+    "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n" +
+    "━━━━━━━━━━━━━━━━━━━━\n" +
+    "👤 <b>ผู้ตอบ:</b> " + name + "\n" +
+    "🎯 <b>บุคคลที่ประเมิน:</b> ภูผา\n" +
+    "🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n" +
+    "📋 <b>จำนวนคำถาม:</b> " + answers.length + " ข้อ\n" +
+    "━━━━━━━━━━━━━━━━━━━━\n";
+
+  const escapeHtml = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  const messages: string[] = [];
+  let current = makeHeader();
+
+  for (let i = 0; i < answers.length; i++) {
+    const answer = String(answers[i] ?? "").replace(/\r\n?/g, "\n").trim();
+    const pieces = splitTextSafely(answer, 3000);
+    for (let part = 0; part < pieces.length; part++) {
+      const heading = part === 0
+        ? "<b>" + String(i + 1).padStart(2, "0") + ". " + questions[i] + "</b>\n"
+        : "<i>(ต่อเนื่อง)</i>\n";
+      const section = heading + escapeHtml(pieces[part]) + "\n\n";
+      if (current.length + section.length > 3900) {
+        messages.push(current);
+        current = makeHeader();
+        // Keep the question context when a long answer continues in a new Telegram message.
+        if (part > 0) {
+          current += "<b>" + String(i + 1).padStart(2, "0") + ". " + questions[i] + "</b>\n";
+        }
+      }
+      current += section;
+    }
+  }
+
+  if (current.trim()) messages.push(current);
+  for (const message of messages) {
+    const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: message,
+        parse_mode: "HTML",
+        disable_web_page_preview: true
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) {
+      throw new Error("Telegram API " + response.status + ": " + String(result.description ?? "Unknown Telegram error"));
+    }
+  }
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -87,7 +118,7 @@ Deno.serve(async (req: Request) => {
       const answers = body.answers;
       if (!participants[participant]) return out({ error: "invalid_participant" }, 400);
       if (!Array.isArray(answers) || answers.length !== questions.length || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || v.length > 5000)) return out({ error: "all_answers_required" }, 400);
-      const { data, error } = await db.from("career_submissions").insert({ participant, answers });
+      const { data, error } = await db.from("career_submissions").insert({ participant, answers }).select("id").single();
       if (error?.code === "23505") return out({ error: "already_submitted" }, 409);
       if (error) throw error;
       try {
@@ -111,6 +142,28 @@ Deno.serve(async (req: Request) => {
         const { data, error } = await db.from("career_submissions").select("id,participant,answers,submitted_at,telegram_sent,telegram_error").order("submitted_at");
         if (error) throw error;
         return out({ participants, questions, submissions: data ?? [] });
+      }
+      if (route === "admin-retry-telegram" && req.method === "POST") {
+        const participant = String(body.participant ?? "");
+        if (participant && !participants[participant]) return out({ error: "invalid_participant" }, 400);
+        let query = db.from("career_submissions").select("id,participant,answers").eq("telegram_sent", false).order("submitted_at");
+        if (participant) query = query.eq("participant", participant);
+        const { data: pending, error: fetchError } = await query;
+        if (fetchError) throw fetchError;
+        const results = [];
+        for (const row of pending ?? []) {
+          try {
+            await telegram(row.participant, row.answers);
+            const { error: updateError } = await db.from("career_submissions").update({ telegram_sent: true, telegram_error: null }).eq("id", row.id);
+            if (updateError) throw updateError;
+            results.push({ participant: row.participant, sent: true });
+          } catch (e) {
+            const message = e instanceof Error ? e.message : "delivery_error";
+            await db.from("career_submissions").update({ telegram_sent: false, telegram_error: message }).eq("id", row.id);
+            results.push({ participant: row.participant, sent: false, error: message });
+          }
+        }
+        return out({ ok: true, attempted: results.length, sent: results.filter(x => x.sent).length, failed: results.filter(x => !x.sent).length, results });
       }
       if (route === "admin-reset" && req.method === "POST") {
         const participant = String(body.participant ?? "");
