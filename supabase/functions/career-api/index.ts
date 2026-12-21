@@ -51,7 +51,7 @@ function validateAnswer(value: string): string | null {
   const text = String(value ?? "").trim();
   const chars = Array.from(text);
   if (chars.length < 50) return "minimum_50_characters";
-  const meaningful = Array.from(text.normalize("NFKC").replace(/[\\s\\p{P}\\p{S}]/gu, ""));
+  const meaningful = Array.from(text.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, ""));
   if (meaningful.length < 35) return "too_little_meaningful_text";
   const normalized = meaningful.map(c => c.toLocaleLowerCase());
   if (new Set(normalized).size < 10) return "too_few_unique_characters";
@@ -59,8 +59,8 @@ function validateAnswer(value: string): string | null {
   for (const c of normalized) counts.set(c, (counts.get(c) ?? 0) + 1);
   if (Math.max(...counts.values()) / normalized.length > 0.45) return "excessive_character_repetition";
   const compact = normalized.join("");
-  if (/(.)\\1{7,}/u.test(compact)) return "repeated_character_run";
-  if (/(.{2,12})\\1{3,}/u.test(compact)) return "repeated_phrase";
+  if (/(.)\1{7,}/u.test(compact)) return "repeated_character_run";
+  if (/(.{2,12})\1{3,}/u.test(compact)) return "repeated_phrase";
   return null;
 }
 function splitTextSafely(value: string, maxCodePoints: number): string[] {
