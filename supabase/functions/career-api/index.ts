@@ -47,6 +47,22 @@ const questions = [
   "ในอนาคตคุณคิดว่าอาชีพหรือสายงานแบบไหนเหมาะกับ {name} มากที่สุด เพราะอะไร? อธิบายโดยเชื่อมโยงกับนิสัย ความสามารถ ความสนใจ และยกหลักฐานประกอบ"
 ];
 const questionFor = (index: number, participant: string) => questions[index].replaceAll("{name}", participants[participant]);
+function validateAnswer(value: string): string | null {
+  const text = String(value ?? "").trim();
+  const chars = Array.from(text);
+  if (chars.length < 50) return "minimum_50_characters";
+  const meaningful = Array.from(text.normalize("NFKC").replace(/[\\s\\p{P}\\p{S}]/gu, ""));
+  if (meaningful.length < 35) return "too_little_meaningful_text";
+  const normalized = meaningful.map(c => c.toLocaleLowerCase());
+  if (new Set(normalized).size < 10) return "too_few_unique_characters";
+  const counts = new Map<string, number>();
+  for (const c of normalized) counts.set(c, (counts.get(c) ?? 0) + 1);
+  if (Math.max(...counts.values()) / normalized.length > 0.45) return "excessive_character_repetition";
+  const compact = normalized.join("");
+  if (/(.)\\1{7,}/u.test(compact)) return "repeated_character_run";
+  if (/(.{2,12})\\1{3,}/u.test(compact)) return "repeated_phrase";
+  return null;
+}
 function splitTextSafely(value: string, maxCodePoints: number): string[] {
   const characters = Array.from(value);
   if (characters.length === 0) return ["—"];
@@ -94,7 +110,9 @@ Deno.serve(async (req: Request) => {
       const respondentName = String(body.respondentName ?? "").trim().slice(0, 80);
       const answers = body.answers;
       if (!respondentName) return out({ error: "respondent_name_required" }, 400);
-      if (!Array.isArray(answers) || answers.length !== 9 || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || v.length > 5000)) return out({ error: "all_nine_answers_required" }, 400);
+      if (!Array.isArray(answers) || answers.length !== 9 || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || Array.from(v).length > 5000)) return out({ error: "all_nine_answers_required" }, 400);
+      const invalidAnswers = answers.map((answer: string, index: number) => ({ question: index + 1, reason: validateAnswer(answer) })).filter((item: { question: number; reason: string | null }) => item.reason !== null);
+      if (invalidAnswers.length) return out({ error: "answer_quality_validation_failed", invalidAnswers }, 400);
       const { data, error } = await db.from("career_assessments").insert({ respondent_name: respondentName, answers }).select("id").single();
       if (error) throw error;
       try {
