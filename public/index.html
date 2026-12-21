@@ -1,8 +1,49 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080808"><title>SECRETEZ — Career Investigation</title><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;600;700;800&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet"><style>
 :root{color-scheme:dark;--bg:#080808;--panel:#111;--line:#292929;--text:#f4f4f4;--muted:#929292;--mono:'IBM Plex Mono',monospace;--sans:Manrope,'Noto Sans Thai',sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.75 var(--sans)}.shell{max-width:900px;margin:auto;padding:22px 20px 80px}.top{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0 18px}.brand,.tag,.eyebrow,.kicker,.qmeta,.counter{font-family:var(--mono);letter-spacing:.14em}.brand{font-size:12px;font-weight:600}.tag{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:5px 9px}.hero{padding:62px 0 34px}.eyebrow,.kicker{font-size:10px;color:#aaa}.hero h1{font-size:clamp(38px,8vw,70px);line-height:1.08;letter-spacing:-.06em;margin:12px 0}.hero h1 span{color:#777}.hero p,.muted{color:var(--muted)}.panel{border:1px solid var(--line);background:var(--panel);padding:clamp(18px,4vw,28px);margin:18px 0}.head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:18px}.head h2{font-size:19px;margin:5px 0}.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}.rule{padding:14px;border:1px solid var(--line);background:#0b0b0b}.rule b{display:block;font-size:13px}.rule span{font-size:12px;color:var(--muted)}.notice{border:1px solid #333;padding:13px 15px;color:#bbb;font-size:13px;background:#0c0c0c}.fieldlabel{display:block;font-size:13px;margin-bottom:8px}.select,textarea{width:100%;background:#090909;color:#fff;border:1px solid #444;padding:14px;outline:none;font:inherit}.select:focus,textarea:focus{border-color:#eee}.btn{border:1px solid #eee;background:#f2f2f2;color:#080808;padding:12px 18px;min-height:46px;font-weight:700;cursor:pointer}.btn.alt{background:transparent;color:#eee;border-color:#444}.btn:disabled{opacity:.5;cursor:not-allowed}.row{display:flex;gap:10px;flex-wrap:wrap}.progressrow{display:flex;justify-content:space-between;color:#888;font:10px var(--mono);margin:22px 0 8px}.progress{height:3px;background:#292929}.progress i{display:block;height:100%;background:#eee;width:0}.question{border-top:1px solid var(--line);padding:22px 0}.qmeta{font-size:10px;color:#777}.question h3{font-size:17px;line-height:1.6;margin:8px 0 12px}.question textarea{min-height:155px;resize:vertical;line-height:1.8}.question textarea::placeholder{color:#666}.counter{text-align:right;color:#777;font-size:10px}.status{min-height:24px;color:#ccc;font-size:13px;margin-top:10px}.hidden{display:none!important}.review{max-height:65vh;overflow:auto;background:#090909;border:1px solid var(--line);padding:16px;margin:16px 0}.review b{font-size:13px}.review p{white-space:pre-wrap;color:#bbb;font-size:13px}.footer{display:flex;justify-content:space-between;margin-top:34px;color:#666;font:10px var(--mono)}.footer a{color:#aaa;text-decoration:none}@media(max-width:600px){.shell{padding:16px 13px 60px}.hero{padding:42px 0 24px}.rules{grid-template-columns:1fr}.panel{padding:17px}.question textarea{min-height:175px}.row .btn{flex:1}.footer{flex-direction:column}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.captcha-panel{max-width:520px;margin:34px auto 18px;border:1px solid #303030;background:#111;padding:clamp(16px,4vw,24px)}
+.captcha-title{font-size:12px;color:#aaa;font-family:var(--mono);letter-spacing:.12em}
+.captcha-prompt{font-size:21px;font-weight:800;line-height:1.35;margin:8px 0 5px}
+.captcha-sub{font-size:12px;color:#888;margin:0 0 16px}
+.captcha-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.captcha-tile{position:relative;aspect-ratio:1/1;min-width:0;padding:0;border:1px solid #292929;background:#050505;cursor:pointer;overflow:hidden;display:grid;place-items:center}
+.captcha-tile:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.captcha-tile.selected{outline:3px solid #f2f2f2;outline-offset:-3px}
+.captcha-tile.selected:after{content:"✓";position:absolute;top:5px;right:6px;width:22px;height:22px;display:grid;place-items:center;background:#f2f2f2;color:#080808;font:bold 15px var(--sans)}
+.captcha-tile span{font:10px var(--mono);color:#303030}
+.captcha-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.captcha-count{font:10px var(--mono);color:#777}
+@media(max-width:420px){.captcha-grid{gap:4px}.captcha-panel{margin:22px 0;padding:14px}.captcha-tile.selected:after{width:19px;height:19px;top:3px;right:3px}}
 </style></head><body><main class="shell"><header class="top"><div class="brand">SECRETEZ <span style="color:#666">/ RESEARCH UNIT</span></div><div class="tag">PRIVATE STUDY · 01</div></header>
 <section class="hero hidden" id="hero"><div class="eyebrow">PERSONALITY & CAREER RESEARCH / 2026</div><h1>Understand the person.<br><span>Discover the direction.</span></h1><p>ตอบคำถามจากมุมมองของคุณเกี่ยวกับทั้งสามคนอย่างตรงไปตรงมา</p></section>
-<section class="panel" id="identityPanel"><div class="head"><div><div class="kicker">WELCOME</div><h2>ก่อนเริ่มแบบประเมิน</h2></div><span class="tag">YOUR NAME</span></div><label class="fieldlabel" for="respondentName">กรอกชื่อของคุณเพื่อเริ่มต้น</label><input class="select" id="respondentName" type="text" maxlength="80" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น"><p class="muted" style="font-size:12px">ชื่อของคุณจะถูกส่งไปพร้อมคำตอบใน Telegram</p><button class="btn" id="startBtn">เริ่มทำแบบประเมิน →</button><div id="identityStatus" class="status"></div></section>
+
+<section class="captcha-panel" id="captchaPanel">
+ <div class="captcha-title">SECRETEZ / HUMAN CHECK</div>
+ <div class="captcha-prompt">เลือกช่องที่มีเพื่อนของคุณ</div>
+ <p class="captcha-sub">เวอร์ชันทดลอง · แตะช่องเพื่อเลือกหรือยกเลิกได้</p>
+ <div class="captcha-grid" id="captchaGrid" aria-label="ตารางเลือกภาพ 4 คูณ 4">
+  <button class="captcha-tile" type="button" aria-label="ช่อง 1" aria-pressed="false"><span>01</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 2" aria-pressed="false"><span>02</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 3" aria-pressed="false"><span>03</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 4" aria-pressed="false"><span>04</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 5" aria-pressed="false"><span>05</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 6" aria-pressed="false"><span>06</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 7" aria-pressed="false"><span>07</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 8" aria-pressed="false"><span>08</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 9" aria-pressed="false"><span>09</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 10" aria-pressed="false"><span>10</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 11" aria-pressed="false"><span>11</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 12" aria-pressed="false"><span>12</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 13" aria-pressed="false"><span>13</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 14" aria-pressed="false"><span>14</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 15" aria-pressed="false"><span>15</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 16" aria-pressed="false"><span>16</span></button>
+ </div>
+ <div class="captcha-actions"><span class="captcha-count" id="captchaCount">0 SELECTED</span><button class="btn" id="captchaContinue" type="button">ยืนยัน →</button></div>
+ <div class="status" id="captchaStatus"></div>
+</section>
+
+<section class="panel hidden" id="identityPanel"><div class="head"><div><div class="kicker">WELCOME</div><h2>ก่อนเริ่มแบบประเมิน</h2></div><span class="tag">YOUR NAME</span></div><label class="fieldlabel" for="respondentName">กรอกชื่อของคุณเพื่อเริ่มต้น</label><input class="select" id="respondentName" type="text" maxlength="80" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น"><p class="muted" style="font-size:12px">ชื่อของคุณจะถูกส่งไปพร้อมคำตอบใน Telegram</p><button class="btn" id="startBtn">เริ่มทำแบบประเมิน →</button><div id="identityStatus" class="status"></div></section>
 <section class="panel hidden" id="formPanel"><div class="head"><div><div class="kicker" id="stageKicker">01 — PHUPHA</div><h2 id="stageTitle">ความคิดเห็นเกี่ยวกับภูผา</h2></div><span class="tag" id="draftLabel">DRAFT</span></div><div class="notice" id="stageNotice">ตอบทั้ง 3 คำถามเกี่ยวกับบุคคลนี้ จากนั้นไปยังคนถัดไป</div><div class="progressrow"><span>OVERALL COMPLETION</span><span id="progressText">0 / 9 ANSWERED</span></div><div class="progress"><i id="progressBar"></i></div><div id="questions"></div><div class="row" style="margin-top:20px"><button class="btn" id="nextStageBtn">ไปยังคนถัดไป →</button></div><div class="status" id="formStatus"></div></section>
 <section class="panel hidden" id="reviewPanel"><div class="head"><div><div class="kicker">03 — FINAL REVIEW</div><h2>ตรวจสอบก่อนส่งคำตอบ</h2></div></div><div class="notice">ส่งคำตอบทั้ง 9 ข้อเกี่ยวกับภูผา กันเนอร์ และปลื้ม พร้อมชื่อผู้เข้าร่วมไปยัง Telegram ในครั้งเดียว</div><div class="review" id="reviewContent"></div><div class="row"><button class="btn alt" id="backBtn">กลับไปแก้ไข</button><button class="btn" id="submitBtn">ยืนยันส่งคำตอบ</button></div><div class="status" id="submitStatus"></div></section>
 <section class="panel hidden" id="rewardPanel"><div class="head"><div><div class="kicker">SECRET REWARD</div><h2>ภารกิจโบนัสพิเศษ</h2></div><span class="tag">UNLOCKED</span></div><div class="notice" id="rewardMessage"></div><div style="margin:22px 0;padding:22px;text-align:center;border:1px dashed #777;background:#090909"><div class="kicker">YOUR SECRET CODE</div><div id="rewardCode" style="font:600 clamp(24px,7vw,42px) 'IBM Plex Mono',monospace;letter-spacing:.12em;overflow-wrap:anywhere;margin-top:10px">••••••••</div></div><p class="muted" style="font-size:13px">จำรหัสนี้ไว้ แล้วนำไปบอกภูผา กันเนอร์ หรือปลื้ม 1 ใน 3 คน หากบอกรหัสถูกต้อง คุณจะได้รับโบนัสรางวัลตามที่กำหนด</p></section>
@@ -16,6 +57,12 @@ const Q=[
 "ในอนาคตคุณคิดว่าอาชีพหรือสายงานแบบไหนเหมาะกับ {name} มากที่สุด เพราะอะไร? อธิบายโดยเชื่อมโยงกับนิสัย ความสามารถ ความสนใจ และยกหลักฐานประกอบ"
 ];
 const $=id=>document.getElementById(id);
+
+const captchaPanel=$("captchaPanel"),captchaTiles=[...document.querySelectorAll(".captcha-tile")];
+let captchaSelected=new Set();
+captchaTiles.forEach((tile,index)=>{tile.addEventListener("click",()=>{if(captchaSelected.has(index)){captchaSelected.delete(index);tile.classList.remove("selected");tile.setAttribute("aria-pressed","false")}else{captchaSelected.add(index);tile.classList.add("selected");tile.setAttribute("aria-pressed","true")} $("captchaCount").textContent=captchaSelected.size+" SELECTED";$("captchaStatus").textContent=""})});
+$("captchaContinue").onclick=()=>{if(captchaSelected.size===0){$("captchaStatus").textContent="ลองเลือกอย่างน้อย 1 ช่องก่อนนะ";return}captchaPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"})};
+
 let respondentName="",stage=0,answers=Array(9).fill(""),busy=false;
 const draftKey="secretez_full_assessment_draft";
 function saveDraft(){localStorage.setItem(draftKey,JSON.stringify({respondentName,answers,stage}));$("draftLabel").textContent="SAVED"}
