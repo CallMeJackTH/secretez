@@ -124,6 +124,8 @@ Deno.serve(async (req: Request) => {
       const participant = String(body.participant ?? "");
       const answers = body.answers;
       if (!participants[participant]) return out({ error: "invalid_participant" }, 400);
+      const nextParticipant = await getNextParticipant();
+      if (participant !== nextParticipant) return out({ error: "wrong_submission_order", nextParticipant, nextParticipantName: nextParticipant ? participants[nextParticipant] : null }, 409);
       if (!Array.isArray(answers) || answers.length !== questions.length || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || v.length > 5000)) return out({ error: "all_answers_required" }, 400);
       const { data, error } = await db.from("career_submissions").insert({ participant, answers }).select("id").single();
       if (error?.code === "23505") return out({ error: "already_submitted" }, 409);
@@ -148,7 +150,9 @@ Deno.serve(async (req: Request) => {
       if (route === "admin-overview" && req.method === "GET") {
         const { data, error } = await db.from("career_submissions").select("id,participant,answers,submitted_at,telegram_sent,telegram_error");
         if (error) throw error;
-        return out({ participants, questions, submissions: data ?? [] });
+        const order = new Map(participantOrder.map((id, index) => [id, index]));
+        const submissions = (data ?? []).sort((a, b) => (order.get(a.participant) ?? 99) - (order.get(b.participant) ?? 99));
+        return out({ participants, questions, submissions });
       }
       if (route === "admin-retry-telegram" && req.method === "POST") {
         const participant = String(body.participant ?? "");
