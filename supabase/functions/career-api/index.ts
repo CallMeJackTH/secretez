@@ -33,7 +33,7 @@ async function isAdmin(req: Request) {
     return p.sub === "secretez-career-admin" && p.exp > Math.floor(Date.now()/1000);
   } catch { return false; }
 }
-const participants: Record<string,string> = { phupha: "ภูผา", gunner: "Gunner", ploom: "Ploom" };
+const participants: Record<string,string> = { phupha: "ภูผา", gunner: "กันเนอร์", ploom: "ปลื้ม" };\nconst participantOrder = ["phupha", "gunner", "ploom"];\nasync function getNextParticipant() {\n  const { data, error } = await db.from("career_submissions").select("participant");\n  if (error) throw error;\n  const completed = new Set((data ?? []).map(row => row.participant));\n  return participantOrder.find(id => !completed.has(id)) ?? null;\n}
 const questions = [
   "ถ้าต้องอธิบายตัวตนของภูผา ทั้งบุคลิก นิสัย วิธีคิด และจุดเด่น คุณจะอธิบายว่าอย่างไร? ขอเหตุการณ์จริงที่แสดงให้เห็นชัดเจน",
   "คุณคิดว่าภูผาถนัดหรือสนใจอะไรเป็นพิเศษ และมีจุดแข็งหรือจุดที่ควรพัฒนาอะไรบ้าง? เล่าตัวอย่างจากสิ่งที่เคยเห็น",
@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
   const route = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   try {
-    if (route === "questions" && req.method === "GET") return out({ questions, participants });
+    if (route === "questions" && req.method === "GET") return out({ questions, participants, nextParticipant: await getNextParticipant() });
     if (route === "submit" && req.method === "POST") {
       const participant = String(body.participant ?? "");
       const answers = body.answers;
@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
     if (route.startsWith("admin-")) {
       if (!await isAdmin(req)) return out({ error: "admin_unauthorized" }, 401);
       if (route === "admin-overview" && req.method === "GET") {
-        const { data, error } = await db.from("career_submissions").select("id,participant,answers,submitted_at,telegram_sent,telegram_error").order("submitted_at");
+        const { data, error } = await db.from("career_submissions").select("id,participant,answers,submitted_at,telegram_sent,telegram_error");
         if (error) throw error;
         return out({ participants, questions, submissions: data ?? [] });
       }
