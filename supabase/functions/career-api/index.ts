@@ -82,7 +82,7 @@ async function telegram(participant: string, respondentName: string, answers: st
     const pieces = splitTextSafely(answer, 3000);
     for (let part = 0; part < pieces.length; part++) {
       const heading = part === 0
-        ? "<b>" + String(i + 1).padStart(2, "0") + ". " + questions[i] + "</b>\n"
+        ? "<b>" + String(i + 1).padStart(2, "0") + ". " + questionFor(i, participant) + "</b>\n"
         : "<i>(ต่อเนื่อง)</i>\n";
       const section = heading + escapeHtml(pieces[part]) + "\n\n";
       if (current.length + section.length > 3900) {
@@ -90,7 +90,7 @@ async function telegram(participant: string, respondentName: string, answers: st
         current = makeHeader();
         // Keep the question context when a long answer continues in a new Telegram message.
         if (part > 0) {
-          current += "<b>" + String(i + 1).padStart(2, "0") + ". " + questions[i] + "</b>\n";
+          current += "<b>" + String(i + 1).padStart(2, "0") + ". " + questionFor(i, participant) + "</b>\n";
         }
       }
       current += section;
