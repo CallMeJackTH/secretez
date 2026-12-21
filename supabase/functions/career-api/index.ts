@@ -63,14 +63,19 @@ async function telegram(respondentName: string, answers: string[]) {
   if (!token || !chatId) throw new Error("Telegram is not configured");
   const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const chunks: string[] = [];
-  let current = "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n📋 <b>แบบประเมิน:</b> ครบทั้ง 3 คน (9 คำถาม)\n🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n";
+  const header = "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n📋 <b>แบบประเมิน:</b> ครบทั้ง 3 คน (9 คำถาม)\n🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n";
+  let current = header;
   for (let i = 0; i < answers.length; i++) {
     const person = participantOrder[Math.floor(i / 3)];
     const questionIndex = i % 3;
-    const header = i % 3 === 0 ? "\n🎯 <b>ความคิดเห็นเกี่ยวกับ" + participants[person] + "</b>\n" : "";
-    const section = header + "<b>" + String(questionIndex + 1).padStart(2, "0") + ". " + questionFor(questionIndex, person) + "</b>\n" + escapeHtml(String(answers[i]).trim()) + "\n\n";
-    if (current.length + section.length > 3900) { chunks.push(current); current = "🧭 <b>SECRETEZ — ต่อเนื่อง</b>\n👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n"; }
-    current += section;
+    const personHeading = questionIndex === 0 ? "\n🎯 <b>ความคิดเห็นเกี่ยวกับ" + participants[person] + "</b>\n" : "";
+    const answerParts = splitTextSafely(String(answers[i]).trim(), 2400);
+    for (let part = 0; part < answerParts.length; part++) {
+      const questionHeading = part === 0 ? "<b>" + String(questionIndex + 1).padStart(2, "0") + ". " + questionFor(questionIndex, person) + "</b>\n" : "<i>(คำตอบต่อเนื่อง)</i>\n";
+      const section = (part === 0 ? personHeading : "") + questionHeading + escapeHtml(answerParts[part]) + "\n\n";
+      if (current.length + section.length > 3900) { chunks.push(current); current = header; }
+      current += section;
+    }
   }
   if (current.trim()) chunks.push(current);
   for (const message of chunks) {
