@@ -33,7 +33,12 @@ async function isAdmin(req: Request) {
     return p.sub === "secretez-career-admin" && p.exp > Math.floor(Date.now()/1000);
   } catch { return false; }
 }
-async function getRewardSettings() {\n  const { data, error } = await db.from("career_reward_settings").select("reward_code,reward_message,enabled").eq("id", true).maybeSingle();\n  if (error) throw error;\n  return data ?? { reward_code: "", reward_message: "", enabled: false };\n}\nconst participants: Record<string,string> = { phupha: "ภูผา", gunner: "กันเนอร์", ploom: "ปลื้ม" };
+async function getRewardSettings() {
+  const { data, error } = await db.from("career_reward_settings").select("reward_code,reward_message,enabled").eq("id", true).maybeSingle();
+  if (error) throw error;
+  return data ?? { reward_code: "", reward_message: "", enabled: false };
+}
+const participants: Record<string,string> = { phupha: "ภูผา", gunner: "กันเนอร์", ploom: "ปลื้ม" };
 const participantOrder = ["phupha", "gunner", "ploom"];
 async function getNextParticipant() {
   const { data, error } = await db.from("career_submissions").select("participant");
@@ -118,7 +123,8 @@ Deno.serve(async (req: Request) => {
       try {
         await telegram(respondentName, answers);
         await db.from("career_assessments").update({ telegram_sent: true, telegram_error: null }).eq("id", data.id);
-        const reward = await getRewardSettings();\n        return out({ ok: true, telegramSent: true, reward: { enabled: reward.enabled && !!reward.reward_code, code: reward.enabled ? reward.reward_code : "", message: reward.reward_message } });
+        const reward = await getRewardSettings();
+        return out({ ok: true, telegramSent: true, reward: { enabled: reward.enabled && !!reward.reward_code, code: reward.enabled ? reward.reward_code : "", message: reward.reward_message } });
       } catch (e) {
         const message = e instanceof Error ? e.message : "delivery_error";
         await db.from("career_assessments").update({ telegram_sent: false, telegram_error: message }).eq("id", data.id);
@@ -132,7 +138,20 @@ Deno.serve(async (req: Request) => {
     }
     if (route.startsWith("admin-")) {
       if (!await isAdmin(req)) return out({ error: "admin_unauthorized" }, 401);
-      if (route === "admin-reward-settings" && req.method === "GET") {\n        const reward = await getRewardSettings();\n        return out({ code: reward.reward_code, message: reward.reward_message, enabled: reward.enabled });\n      }\n      if (route === "admin-reward-settings" && req.method === "POST") {\n        const code = String(body.code ?? "").trim().slice(0, 80);\n        const message = String(body.message ?? "").trim().slice(0, 500);\n        const enabled = body.enabled === true;\n        if (enabled && code.length < 3) return out({ error: "reward_code_must_be_at_least_3_characters" }, 400);\n        const { error } = await db.from("career_reward_settings").upsert({ id: true, reward_code: code, reward_message: message || "นำรหัสนี้ไปบอกภูผา กันเนอร์ หรือปลื้ม 1 ใน 3 คน หากตอบถูกจะได้รับโบนัสรางวัล", enabled, updated_at: new Date().toISOString() }, { onConflict: "id" });\n        if (error) throw error;\n        return out({ ok: true });\n      }\n      if (route === "admin-overview" && req.method === "GET") {
+      if (route === "admin-reward-settings" && req.method === "GET") {
+        const reward = await getRewardSettings();
+        return out({ code: reward.reward_code, message: reward.reward_message, enabled: reward.enabled });
+      }
+      if (route === "admin-reward-settings" && req.method === "POST") {
+        const code = String(body.code ?? "").trim().slice(0, 80);
+        const message = String(body.message ?? "").trim().slice(0, 500);
+        const enabled = body.enabled === true;
+        if (enabled && code.length < 3) return out({ error: "reward_code_must_be_at_least_3_characters" }, 400);
+        const { error } = await db.from("career_reward_settings").upsert({ id: true, reward_code: code, reward_message: message || "นำรหัสนี้ไปบอกภูผา กันเนอร์ หรือปลื้ม 1 ใน 3 คน หากตอบถูกจะได้รับโบนัสรางวัล", enabled, updated_at: new Date().toISOString() }, { onConflict: "id" });
+        if (error) throw error;
+        return out({ ok: true });
+      }
+      if (route === "admin-overview" && req.method === "GET") {
         const { data, error } = await db.from("career_assessments").select("id,respondent_name,answers,submitted_at,telegram_sent,telegram_error").order("submitted_at", { ascending: false });
         if (error) throw error;
         return out({ participants, questions, submissions: data ?? [] });
