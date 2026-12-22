@@ -20,24 +20,24 @@
 <section class="captcha-panel" id="captchaPanel">
  <div class="captcha-title">SECRETEZ / HUMAN CHECK</div>
  <div class="captcha-prompt">เลือกช่องที่มีเพื่อนของคุณ</div>
- <p class="captcha-sub">เวอร์ชันทดลอง · แตะช่องเพื่อเลือกหรือยกเลิกได้</p>
+ <p class="captcha-sub">แตะช่องที่ต้องการเลือก · สามารถเลือกได้หลายช่อง</p>
  <div class="captcha-grid" id="captchaGrid" aria-label="ตารางเลือกภาพ 4 คูณ 4">
-  <button class="captcha-tile" type="button" aria-label="ช่อง 1" aria-pressed="false"><span>01</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 2" aria-pressed="false"><span>02</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 3" aria-pressed="false"><span>03</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 4" aria-pressed="false"><span>04</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 5" aria-pressed="false"><span>05</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 6" aria-pressed="false"><span>06</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 7" aria-pressed="false"><span>07</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 8" aria-pressed="false"><span>08</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 9" aria-pressed="false"><span>09</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 10" aria-pressed="false"><span>10</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 11" aria-pressed="false"><span>11</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 12" aria-pressed="false"><span>12</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 13" aria-pressed="false"><span>13</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 14" aria-pressed="false"><span>14</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 15" aria-pressed="false"><span>15</span></button>
-  <button class="captcha-tile" type="button" aria-label="ช่อง 16" aria-pressed="false"><span>16</span></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 1" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 2" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 3" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 4" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 5" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 6" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 7" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 8" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 9" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 10" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 11" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 12" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 13" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 14" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 15" aria-pressed="false"></button>
+  <button class="captcha-tile" type="button" aria-label="ช่อง 16" aria-pressed="false"></button>
  </div>
  <div class="captcha-actions"><span class="captcha-count" id="captchaCount">0 SELECTED</span><button class="btn" id="captchaContinue" type="button">ยืนยัน →</button></div>
  <div class="status" id="captchaStatus"></div>
@@ -61,7 +61,7 @@ const $=id=>document.getElementById(id);
 const captchaPanel=$("captchaPanel"),captchaTiles=[...document.querySelectorAll(".captcha-tile")];
 let captchaSelected=new Set();
 captchaTiles.forEach((tile,index)=>{tile.addEventListener("click",()=>{if(captchaSelected.has(index)){captchaSelected.delete(index);tile.classList.remove("selected");tile.setAttribute("aria-pressed","false")}else{captchaSelected.add(index);tile.classList.add("selected");tile.setAttribute("aria-pressed","true")} $("captchaCount").textContent=captchaSelected.size+" SELECTED";$("captchaStatus").textContent=""})});
-$("captchaContinue").onclick=()=>{if(captchaSelected.size===0){$("captchaStatus").textContent="ลองเลือกอย่างน้อย 1 ช่องก่อนนะ";return}captchaPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"})};
+$("captchaContinue").onclick=()=>{if(captchaSelected.size===0){$("captchaStatus").textContent="กรุณาเลือกช่องอย่างน้อย 1 ช่องก่อนดำเนินการ";return}captchaPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"})};
 
 let respondentName="",stage=0,answers=Array(9).fill(""),busy=false;
 const draftKey="secretez_full_assessment_draft";
