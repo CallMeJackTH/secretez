@@ -46,8 +46,8 @@
 
 <section class="captcha-panel hidden" id="captchaPanelTwo">
  <div class="captcha-title">SECRETEZ / HUMAN CHECK 02</div>
- <div class="captcha-prompt">เลือกบุคคลที่มีชื่อว่า “นับตัง”</div>
- <p class="captcha-sub">เลือกทุกช่องที่มีนับตังอยู่ในภาพ · เลือกได้หลายช่อง</p>
+ <div class="captcha-prompt">เลือกบุคคลที่มีชื่อว่า “หัวไตรตัน”</div>
+ <p class="captcha-sub">เลือกทุกช่องที่มีหัวไตรตันอยู่ในภาพ · เลือกได้หลายช่อง</p>
  <div class="captcha-grid" id="captchaGridTwo" aria-label="ตารางเลือกภาพ 4 คูณ 4">
   <button class="captcha-tile captcha-two-tile" type="button" aria-label="ช่อง 1" aria-pressed="false" style="background-image:url('https://i.ibb.co/DPk9Sxr7/1797908022857.jpg');background-size:400% 400%;background-position:0% 0%;background-repeat:no-repeat"></button>
   <button class="captcha-tile captcha-two-tile" type="button" aria-label="ช่อง 2" aria-pressed="false" style="background-image:url('https://i.ibb.co/DPk9Sxr7/1797908022857.jpg');background-size:400% 400%;background-position:33.333333% 0%;background-repeat:no-repeat"></button>
@@ -105,9 +105,22 @@ $("captchaContinue").onclick=()=>{
 const captchaTwoTiles=[...document.querySelectorAll(".captcha-two-tile")];
 let captchaTwoSelected=new Set();
 captchaTwoTiles.forEach((tile,index)=>{tile.addEventListener("click",()=>{if(captchaTwoSelected.has(index)){captchaTwoSelected.delete(index);tile.classList.remove("selected");tile.setAttribute("aria-pressed","false")}else{captchaTwoSelected.add(index);tile.classList.add("selected");tile.setAttribute("aria-pressed","true")} $("captchaCountTwo").textContent=captchaTwoSelected.size+" SELECTED";$("captchaStatusTwo").textContent=""})});
+const captchaTwoCorrect=new Set([4,5]); // ช่อง 5 และ 6 ตามตัวอย่างที่ผู้ใช้เลือก
 $("captchaContinueTwo").onclick=()=>{
- if(captchaTwoSelected.size===0){$("captchaStatusTwo").textContent="กรุณาเลือกช่องที่มีนับตังก่อนดำเนินการ";return}
- $("captchaStatusTwo").textContent="รับการเลือกแล้ว แต่ยังรอกำหนดเฉลยของ CAPTCHA นี้";
+ if(captchaTwoSelected.size===0){$("captchaStatusTwo").textContent="กรุณาเลือกช่องที่มีหัวไตรตันก่อนดำเนินการ";return}
+ const isCorrect=captchaTwoSelected.size===captchaTwoCorrect.size&&[...captchaTwoCorrect].every(index=>captchaTwoSelected.has(index));
+ if(!isCorrect){
+  captchaTwoSelected.clear();
+  captchaTwoTiles.forEach(tile=>{tile.classList.remove("selected");tile.setAttribute("aria-pressed","false")});
+  $("captchaCountTwo").textContent="0 SELECTED";
+  $("captchaStatusTwo").textContent="ยังเลือกไม่ถูกต้อง ลองใหม่อีกครั้ง";
+  return;
+ }
+ $("captchaStatusTwo").textContent="";
+ $("captchaPanelTwo").classList.add("hidden");
+ $("identityPanel").classList.remove("hidden");
+ $("respondentName").focus();
+ window.scrollTo({top:0,behavior:"smooth"});
 };
 
 let respondentName="",stage=0,answers=Array(9).fill(""),busy=false;
