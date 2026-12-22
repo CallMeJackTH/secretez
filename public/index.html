@@ -19,8 +19,8 @@
 
 <section class="captcha-panel" id="captchaPanel">
  <div class="captcha-title">SECRETEZ / HUMAN CHECK</div>
- <div class="captcha-prompt">เลือกช่องที่มีเพื่อนของคุณ</div>
- <p class="captcha-sub">แตะช่องที่ต้องการเลือก · สามารถเลือกได้หลายช่อง</p>
+ <div class="captcha-prompt">เลือกบุคคลที่มีชื่อว่า “ต้นน้ำ”</div>
+ <p class="captcha-sub">เลือกทุกช่องที่มีต้นน้ำอยู่ในภาพ · เลือกได้หลายช่อง</p>
  <div class="captcha-grid" id="captchaGrid" aria-label="ตารางเลือกภาพ 4 คูณ 4">
   <button class="captcha-tile" type="button" aria-label="ช่อง 1" aria-pressed="false" style="background-image:url('https://i.ibb.co/vxyfQNrB/1797908022933.jpg');background-size:400% 400%;background-position:0% 0%;background-repeat:no-repeat"></button>
   <button class="captcha-tile" type="button" aria-label="ช่อง 2" aria-pressed="false" style="background-image:url('https://i.ibb.co/vxyfQNrB/1797908022933.jpg');background-size:400% 400%;background-position:33.333333% 0%;background-repeat:no-repeat"></button>
@@ -60,8 +60,21 @@ const $=id=>document.getElementById(id);
 
 const captchaPanel=$("captchaPanel"),captchaTiles=[...document.querySelectorAll(".captcha-tile")];
 let captchaSelected=new Set();
+const captchaCorrect=new Set([3,7,11]); // ช่อง 4, 8 และ 12 (นับจากซ้ายไปขวา บนลงล่าง)
 captchaTiles.forEach((tile,index)=>{tile.addEventListener("click",()=>{if(captchaSelected.has(index)){captchaSelected.delete(index);tile.classList.remove("selected");tile.setAttribute("aria-pressed","false")}else{captchaSelected.add(index);tile.classList.add("selected");tile.setAttribute("aria-pressed","true")} $("captchaCount").textContent=captchaSelected.size+" SELECTED";$("captchaStatus").textContent=""})});
-$("captchaContinue").onclick=()=>{if(captchaSelected.size===0){$("captchaStatus").textContent="กรุณาเลือกช่องอย่างน้อย 1 ช่องก่อนดำเนินการ";return}captchaPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"})};
+$("captchaContinue").onclick=()=>{
+ if(captchaSelected.size===0){$("captchaStatus").textContent="กรุณาเลือกช่องที่มีต้นน้ำก่อนดำเนินการ";return}
+ const isCorrect=captchaSelected.size===captchaCorrect.size&&[...captchaCorrect].every(index=>captchaSelected.has(index));
+ if(!isCorrect){
+  captchaSelected.clear();
+  captchaTiles.forEach(tile=>{tile.classList.remove("selected");tile.setAttribute("aria-pressed","false")});
+  $("captchaCount").textContent="0 SELECTED";
+  $("captchaStatus").textContent="ยังเลือกไม่ถูกต้อง ลองใหม่อีกครั้ง";
+  return;
+ }
+ $("captchaStatus").textContent="";
+ captchaPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"});
+};
 
 let respondentName="",stage=0,answers=Array(9).fill(""),busy=false;
 const draftKey="secretez_full_assessment_draft";
