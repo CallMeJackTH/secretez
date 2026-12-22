@@ -87,8 +87,8 @@
 
 <section class="captcha-panel hidden" id="captchaPanelThree">
  <div class="captcha-title">SECRETEZ / HUMAN CHECK 03</div>
- <div class="captcha-prompt">ตกปลาให้สำเร็จภายใน 3 นาที 30 วินาที</div>
- <p class="captcha-sub">กดค้างปุ่มควบคุมเพื่อให้แถบอยู่ใต้ปลา ระวังปลาอาจหลุดหนีได้</p>
+ <div class="captcha-prompt">ตกปลาให้สำเร็จภายใน 1 นาที 30 วินาที</div>
+ <p class="captcha-sub">กดค้างเพื่อเลื่อนแถบไปทางขวา ปล่อยเพื่อเลื่อนกลับ ระวังอย่าค้างนานจนเลยปลา</p>
  <div class="fishing-scene">
   <div class="fishing-top"><span id="fishingState">FISH ON THE LINE</span><span id="fishingTimer">03:30</span></div>
   <div class="fishing-track" id="fishingTrack">
@@ -151,7 +151,7 @@ $("captchaContinueTwo").onclick=()=>{
  }
  $("captchaStatusTwo").textContent="";
  $("captchaPanelTwo").classList.add("hidden");
- fishingPanel.classList.remove("hidden");fishingElapsed=0;fishingProgress=0;fishingFrame=0;fishingEscapeLock=0;fishingDirection=1;fishingTarget=50;$("fishingHold").textContent="กดค้างเพื่อดึงเบ็ด";$("fishingHold").onclick=null;$("fishingTimer").textContent="03:30";$("fishingPercent").textContent="0%";$("fishingMeterFill").style.width="0%";$("fishingStatus").textContent="ปลาเริ่มกินเหยื่อแล้ว!";fishingStart();
+ fishingPanel.classList.remove("hidden");fishingElapsed=0;fishingProgress=0;fishingFrame=0;fishingEscapeLock=0;fishingDirection=1;fishingTarget=50;fishingZoneX=35;$("fishingHold").textContent="กดค้างเพื่อดึงเบ็ด";$("fishingHold").onclick=null;$("fishingTimer").textContent="01:30";$("fishingPercent").textContent="0%";$("fishingMeterFill").style.width="0%";$("fishingStatus").textContent="ปลาเริ่มกินเหยื่อแล้ว!";fishingStart();
  window.scrollTo({top:0,behavior:"smooth"});
 };
 
@@ -166,34 +166,34 @@ function fishingReset(message){
 function fishingLoop(now){
  if(!fishingStarted)return;
  const dt=Math.min(.05,(now-fishingLast)/1000||0);fishingLast=now;fishingElapsed+=dt;fishingFrame+=dt;
- const remain=Math.max(0,210-fishingElapsed),mins=Math.floor(remain/60),secs=Math.floor(remain%60);
+ const remain=Math.max(0,90-fishingElapsed),mins=Math.floor(remain/60),secs=Math.floor(remain%60);
  $("fishingTimer").textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
  // Smooth horizontal fish movement with eased direction changes.
  if(fishingFrame>=fishingTarget){fishingDirection*=-1;fishingTarget= fishingFrame+1.0+Math.random()*1.2;}
  fishingFishX+=fishingDirection*dt*(24+Math.sin(fishingFrame*2.1)*7);
  if(fishingFishX>91){fishingFishX=91;fishingDirection=-1;fishingTarget=fishingFrame+0.5+Math.random()*.7}
  if(fishingFishX<9){fishingFishX=9;fishingDirection=1;fishingTarget=fishingFrame+0.5+Math.random()*.7}
- const desiredZoneX=fishingHolding?fishingFishX:35;
- fishingZoneX+=(desiredZoneX-fishingZoneX)*Math.min(1,dt*(fishingHolding?10:3.5));
+ const zoneSpeed=fishingHolding?42:-34;
+ fishingZoneX=Math.max(8,Math.min(92,fishingZoneX+zoneSpeed*dt));
  fishingFish.style.left=fishingFishX+"%";fishingZone.style.left=fishingZoneX+"%";
  const aligned=Math.abs(fishingFishX-fishingZoneX)<13;
  if(fishingEscapeLock>0)fishingEscapeLock=Math.max(0,fishingEscapeLock-dt);
- else if(aligned&&fishingHolding){fishingProgress+=dt*0.95;$("fishingState").textContent="REELING IN"}
- else {fishingProgress-=dt*(fishingHolding?0.12:0.34);$("fishingState").textContent="FISH FIGHTING"}
+ else if(aligned&&fishingHolding){fishingProgress+=dt*1.65;$("fishingState").textContent="REELING IN"}
+ else {fishingProgress-=dt*(fishingHolding?1.25:0.75);$("fishingState").textContent="FISH FIGHTING"}
  fishingProgress=Math.max(0,Math.min(100,fishingProgress));
  $("fishingPercent").textContent=Math.floor(fishingProgress)+"%";$("fishingMeterFill").style.width=fishingProgress+"%";
- if(fishingProgress<=0&&fishingElapsed>12&&fishingFrame>12&&Math.floor(fishingFrame/13)!==Math.floor((fishingFrame-dt)/13)){
+ if(fishingProgress<=0&&fishingElapsed>8&&fishingEscapeLock<=0){
   fishingReset("ปลาหลุดแล้ว! เริ่มตกใหม่และพยายามควบคุมให้ดีขึ้น");
  }
  if(remain<=0){
   fishingStarted=false;cancelAnimationFrame(fishingRaf);fishingHold.disabled=true;
-  if(fishingProgress>=99.5){
+  if(fishingProgress>=100){
    $("fishingState").textContent="FISH CAUGHT";$("fishingStatus").textContent="จับปลาได้สำเร็จ!";
    fishingPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"});
   }else{
    $("fishingState").textContent="FISH ESCAPED";$("fishingStatus").textContent="เวลาหมดแล้ว ปลาหลุดหนีไป ลองตกปลาใหม่อีกครั้ง";
    $("fishingTimer").textContent="00:00";fishingHold.disabled=false;
-   $("fishingHold").textContent="ลองตกปลาอีกครั้ง";$("fishingHold").onclick=()=>{fishingElapsed=0;fishingProgress=0;fishingFrame=0;fishingEscapeLock=0;$("fishingHold").textContent="กดค้างเพื่อดึงเบ็ด";$("fishingStatus").textContent="ปลาเริ่มกินเหยื่อแล้ว!";fishingStart()};
+   $("fishingHold").textContent="ลองตกปลาอีกครั้ง";$("fishingHold").onclick=()=>{fishingElapsed=0;fishingProgress=0;fishingFrame=0;fishingEscapeLock=0;fishingZoneX=35;fishingFishX=50;$("fishingHold").textContent="กดค้างเพื่อดึงเบ็ด";$("fishingStatus").textContent="ปลาเริ่มกินเหยื่อแล้ว!";fishingStart()};
   }
   return;
  }
