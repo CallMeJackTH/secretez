@@ -14,6 +14,21 @@
 .captcha-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
 .captcha-count{font:10px var(--mono);color:#777}
 @media(max-width:420px){.captcha-grid{gap:6px;padding:3px}.captcha-panel{margin:22px 0;padding:14px}.captcha-tile.selected:after{width:19px;height:19px;top:3px;right:3px}}
+
+.fishing-scene{border:1px solid #303030;background:linear-gradient(180deg,#071b27 0%,#092b3a 48%,#06131b 100%);padding:16px;overflow:hidden}
+.fishing-top,.fishing-meter-label{display:flex;justify-content:space-between;gap:10px;font:10px var(--mono);letter-spacing:.1em;color:#d1e8ef}
+.fishing-track{height:180px;position:relative;margin:16px 0 12px;border:1px solid #45606a;background:linear-gradient(180deg,rgba(20,83,104,.3),rgba(0,0,0,.4));overflow:hidden;touch-action:none}
+.fishing-track:before,.fishing-track:after{content:"";position:absolute;left:0;right:0;height:1px;background:rgba(190,230,240,.12)}
+.fishing-track:before{top:33%}.fishing-track:after{top:66%}
+.fishing-zone{position:absolute;left:35%;top:55%;width:30%;height:42%;border:2px solid #d7f6a5;background:rgba(180,230,130,.22);box-shadow:0 0 18px rgba(190,240,140,.22);transform:translateY(-50%);border-radius:5px}
+.fishing-fish{position:absolute;left:50%;top:50%;width:76px;height:76px;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 7px #0009);pointer-events:none}
+.fishing-meter-label{color:#a9c4cc;font-size:9px}
+.fishing-meter{height:8px;background:#172b31;border:1px solid #36515a;margin-top:7px}
+.fishing-meter i{display:block;width:0;height:100%;background:#c8ed8d;transition:width .12s linear}
+.fishing-info{font-size:11px;color:#aac2c9;min-height:40px;margin:13px 0}
+.fishing-hold{width:100%;background:#d8efad;border-color:#d8efad;color:#10200b;touch-action:none;user-select:none}
+.fishing-status{font:11px var(--mono);color:#e2f5cf;text-align:center;min-height:24px;margin-top:12px}
+@media(max-width:420px){.fishing-track{height:160px}.fishing-fish{width:64px;height:64px}}
 </style></head><body><main class="shell"><header class="top"><div class="brand">SECRETEZ <span style="color:#666">/ RESEARCH UNIT</span></div><div class="tag">PRIVATE STUDY · 01</div></header>
 <section class="hero hidden" id="hero"><div class="eyebrow">PERSONALITY & CAREER RESEARCH / 2026</div><h1>Understand the person.<br><span>Discover the direction.</span></h1><p>ตอบคำถามจากมุมมองของคุณเกี่ยวกับทั้งสามคนอย่างตรงไปตรงมา</p></section>
 
@@ -69,6 +84,24 @@
  <div class="captcha-actions"><span class="captcha-count" id="captchaCountTwo">0 SELECTED</span><button class="btn" id="captchaContinueTwo" type="button">ยืนยัน →</button></div>
  <div class="status" id="captchaStatusTwo"></div>
 </section>
+
+<section class="captcha-panel hidden" id="captchaPanelThree">
+ <div class="captcha-title">SECRETEZ / HUMAN CHECK 03</div>
+ <div class="captcha-prompt">ตกปลาให้สำเร็จภายใน 3 นาที 30 วินาที</div>
+ <p class="captcha-sub">กดค้างปุ่มควบคุมเพื่อให้แถบอยู่ใต้ปลา ระวังปลาอาจหลุดหนีได้</p>
+ <div class="fishing-scene">
+  <div class="fishing-top"><span id="fishingState">FISH ON THE LINE</span><span id="fishingTimer">03:30</span></div>
+  <div class="fishing-track" id="fishingTrack">
+   <div class="fishing-zone" id="fishingZone"></div>
+   <img class="fishing-fish" id="fishingFish" src="https://i.ibb.co/N2WG32Qs/image-d4df54c9-1192-41c1-be6b-952f45a225b3.png" alt="ปลา">
+  </div>
+  <div class="fishing-meter-label"><span>FISH CONTROL</span><span id="fishingPercent">0%</span></div>
+  <div class="fishing-meter"><i id="fishingMeterFill"></i></div>
+  <div class="fishing-info" id="fishingInfo">กดค้างเพื่อควบคุมแถบให้ตามปลา ยิ่งอยู่ตรงกันนานยิ่งเพิ่มความคืบหน้า</div>
+  <button class="btn fishing-hold" id="fishingHold" type="button">กดค้างเพื่อดึงเบ็ด</button>
+  <div class="fishing-status" id="fishingStatus">ปลาเริ่มกินเหยื่อแล้ว!</div>
+ </div>
+</section>
 <section class="panel hidden" id="identityPanel"><div class="head"><div><div class="kicker">WELCOME</div><h2>ก่อนเริ่มแบบประเมิน</h2></div><span class="tag">YOUR NAME</span></div><label class="fieldlabel" for="respondentName">กรอกชื่อของคุณเพื่อเริ่มต้น</label><input class="select" id="respondentName" type="text" maxlength="80" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น"><p class="muted" style="font-size:12px">ชื่อของคุณจะถูกส่งไปพร้อมคำตอบใน Telegram</p><button class="btn" id="startBtn">เริ่มทำแบบประเมิน →</button><div id="identityStatus" class="status"></div></section>
 <section class="panel hidden" id="formPanel"><div class="head"><div><div class="kicker" id="stageKicker">01 — PHUPHA</div><h2 id="stageTitle">ความคิดเห็นเกี่ยวกับภูผา</h2></div><span class="tag" id="draftLabel">DRAFT</span></div><div class="notice" id="stageNotice">ตอบทั้ง 3 คำถามเกี่ยวกับบุคคลนี้ จากนั้นไปยังคนถัดไป</div><div class="progressrow"><span>OVERALL COMPLETION</span><span id="progressText">0 / 9 ANSWERED</span></div><div class="progress"><i id="progressBar"></i></div><div id="questions"></div><div class="row" style="margin-top:20px"><button class="btn" id="nextStageBtn">ไปยังคนถัดไป →</button></div><div class="status" id="formStatus"></div></section>
 <section class="panel hidden" id="reviewPanel"><div class="head"><div><div class="kicker">03 — FINAL REVIEW</div><h2>ตรวจสอบก่อนส่งคำตอบ</h2></div></div><div class="notice">ส่งคำตอบทั้ง 9 ข้อเกี่ยวกับภูผา กันเนอร์ และปลื้ม พร้อมชื่อผู้เข้าร่วมไปยัง Telegram ในครั้งเดียว</div><div class="review" id="reviewContent"></div><div class="row"><button class="btn alt" id="backBtn">กลับไปแก้ไข</button><button class="btn" id="submitBtn">ยืนยันส่งคำตอบ</button></div><div class="status" id="submitStatus"></div></section>
@@ -118,10 +151,54 @@ $("captchaContinueTwo").onclick=()=>{
  }
  $("captchaStatusTwo").textContent="";
  $("captchaPanelTwo").classList.add("hidden");
- $("identityPanel").classList.remove("hidden");
- $("respondentName").focus();
+ fishingPanel.classList.remove("hidden");fishingElapsed=0;fishingProgress=0;fishingFrame=0;fishingEscapeLock=0;$("fishingHold").textContent="กดค้างเพื่อดึงเบ็ด";$("fishingHold").onclick=null;$("fishingTimer").textContent="03:30";$("fishingPercent").textContent="0%";$("fishingMeterFill").style.width="0%";$("fishingStatus").textContent="ปลาเริ่มกินเหยื่อแล้ว!";fishingStart();
  window.scrollTo({top:0,behavior:"smooth"});
 };
+
+
+const fishingPanel=$("captchaPanelThree"),fishingFish=$("fishingFish"),fishingZone=$("fishingZone"),fishingTrack=$("fishingTrack"),fishingHold=$("fishingHold");
+let fishingStarted=false,fishingHolding=false,fishingElapsed=0,fishingProgress=0,fishingFishY=50,fishingZoneY=55,fishingFrame=0,fishingLast=0,fishingRaf=0,fishingEscapeLock=0;
+function fishingReset(message){
+ fishingProgress=0;$("fishingPercent").textContent="0%";$("fishingMeterFill").style.width="0%";
+ $("fishingStatus").textContent=message;$("fishingState").textContent="FISH ESCAPED";
+ fishingEscapeLock=2.2;
+}
+function fishingLoop(now){
+ if(!fishingStarted)return;
+ const dt=Math.min(.05,(now-fishingLast)/1000||0);fishingLast=now;fishingElapsed+=dt;fishingFrame+=dt;
+ const remain=Math.max(0,210-fishingElapsed),mins=Math.floor(remain/60),secs=Math.floor(remain%60);
+ $("fishingTimer").textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");
+ // Fish movement is intentionally irregular, with occasional quick direction changes.
+ fishingFishY=50+Math.sin(fishingFrame*1.35)*27+Math.sin(fishingFrame*2.7)*9;
+ if(Math.floor(fishingFrame/4)!==Math.floor((fishingFrame-dt)/4))fishingFishY+=(Math.random()-.5)*16;
+ fishingFishY=Math.max(12,Math.min(88,fishingFishY));
+ fishingZoneY+=((fishingHolding?fishingFishY:55)-fishingZoneY)*Math.min(1,dt*(fishingHolding?2.7:1.0));
+ fishingFish.style.top=fishingFishY+"%";fishingZone.style.top=fishingZoneY+"%";
+ const aligned=Math.abs(fishingFishY-fishingZoneY)<17;
+ if(fishingEscapeLock>0)fishingEscapeLock=Math.max(0,fishingEscapeLock-dt);
+ else if(aligned&&fishingHolding){fishingProgress+=dt*0.42;$("fishingState").textContent="REELING IN"}
+ else {fishingProgress-=dt*(fishingHolding?0.20:0.34);$("fishingState").textContent="FISH FIGHTING"}
+ fishingProgress=Math.max(0,Math.min(100,fishingProgress));
+ $("fishingPercent").textContent=Math.floor(fishingProgress)+"%";$("fishingMeterFill").style.width=fishingProgress+"%";
+ if(fishingProgress<=0&&fishingElapsed>12&&fishingFrame>12&&Math.floor(fishingFrame/13)!==Math.floor((fishingFrame-dt)/13)){
+  fishingReset("ปลาหลุดแล้ว! เริ่มตกใหม่และพยายามควบคุมให้ดีขึ้น");
+ }
+ if(remain<=0){
+  fishingStarted=false;cancelAnimationFrame(fishingRaf);fishingHold.disabled=true;
+  if(fishingProgress>=99.5){
+   $("fishingState").textContent="FISH CAUGHT";$("fishingStatus").textContent="จับปลาได้สำเร็จ!";
+   fishingPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"});
+  }else{
+   $("fishingState").textContent="FISH ESCAPED";$("fishingStatus").textContent="เวลาหมดแล้ว ปลาหลุดหนีไป ลองตกปลาใหม่อีกครั้ง";
+   $("fishingTimer").textContent="00:00";fishingHold.disabled=false;
+   $("fishingHold").textContent="ลองตกปลาอีกครั้ง";$("fishingHold").onclick=()=>{fishingElapsed=0;fishingProgress=0;fishingFrame=0;fishingEscapeLock=0;$("fishingHold").textContent="กดค้างเพื่อดึงเบ็ด";$("fishingStatus").textContent="ปลาเริ่มกินเหยื่อแล้ว!";fishingStart()};
+  }
+  return;
+ }
+ fishingRaf=requestAnimationFrame(fishingLoop);
+}
+function fishingStart(){fishingStarted=true;fishingLast=performance.now();fishingHold.disabled=false;fishingHold.onpointerdown=()=>{fishingHolding=true};fishingHold.onpointerup=fishingHold.onpointerleave=fishingHold.onpointercancel=()=>{fishingHolding=false};fishingRaf=requestAnimationFrame(fishingLoop)}
+fishingHold.addEventListener("contextmenu",e=>e.preventDefault());
 
 let respondentName="",stage=0,answers=Array(9).fill(""),busy=false;
 const draftKey="secretez_full_assessment_draft";
