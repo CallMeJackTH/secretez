@@ -178,7 +178,7 @@ function fishingLoop(now){
  fishingFish.style.left=fishingFishX+"%";fishingZone.style.left=fishingZoneX+"%";
  const aligned=Math.abs(fishingFishX-fishingZoneX)<13;
  if(fishingEscapeLock>0)fishingEscapeLock=Math.max(0,fishingEscapeLock-dt);
- else if(aligned){fishingProgress+=dt*1.65;$("fishingState").textContent="REELING IN"}
+ else if(aligned){fishingProgress+=dt*33;$("fishingState").textContent="REELING IN"}
  else {fishingProgress-=dt*(fishingHolding?1.25:0.75);$("fishingState").textContent="FISH FIGHTING"}
  fishingProgress=Math.max(0,Math.min(100,fishingProgress));
  $("fishingPercent").textContent=Math.floor(fishingProgress)+"%";$("fishingMeterFill").style.width=fishingProgress+"%";
