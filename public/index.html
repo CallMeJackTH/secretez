@@ -266,6 +266,7 @@ fishingHold.addEventListener("contextmenu",e=>e.preventDefault());
 
 let respondentName="",stage=0,answers=Array(9).fill(""),busy=false;
 const draftKey="secretez_full_assessment_draft";
+const captchaVerifiedKey="secretez_captcha_verified_v1";
 function saveDraft(){localStorage.setItem(draftKey,JSON.stringify({respondentName,answers,stage}));$("draftLabel").textContent="SAVED"}
 function validateAnswer(value){
  const text=String(value??"").trim(), chars=Array.from(text);
@@ -294,4 +295,5 @@ $("nextStageBtn").onclick=()=>{const current=answers.slice(stage*3,stage*3+3);co
 $("backBtn").onclick=()=>{$("reviewPanel").classList.add("hidden");stage=2;renderStage()};
 $("submitBtn").onclick=async()=>{const invalid=answers.map((v,i)=>({i,reason:validateAnswer(v)})).filter(x=>x.reason);if(invalid.length){$("submitStatus").textContent="ยังส่งไม่ได้ — "+invalid.map(x=>"ข้อ "+(x.i+1)+": "+x.reason).join(" · ");return}if(busy||!confirm("ยืนยันส่งคำตอบทั้ง 9 ข้อ? หลังส่งแล้วจะไม่สามารถแก้ไขได้"))return;busy=true;$("submitBtn").disabled=true;$("submitStatus").textContent="กำลังบันทึกและส่งรายงาน...";try{const r=await fetch(API+"/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({respondentName,answers})});const d=await r.json();if(!r.ok)throw Error(d.error||"submit_failed");localStorage.removeItem(draftKey);$("formPanel").classList.add("hidden");$("reviewPanel").classList.add("hidden");$("submitStatus").textContent=d.telegramSent?"ส่งแบบประเมินครบทั้ง 3 คนเข้า Telegram สำเร็จแล้ว":"บันทึกคำตอบแล้ว แต่ Telegram ส่งไม่สำเร็จ กรุณาแจ้งผู้ดูแล";if(d.reward?.enabled&&d.reward.code){$("rewardCode").textContent=d.reward.code;$("rewardMessage").textContent=d.reward.message||"นำรหัสนี้ไปบอก 1 ใน 3 คนเพื่อรับโบนัส";$("rewardPanel").classList.remove("hidden");$("rewardPanel").scrollIntoView({behavior:"smooth"})}}catch(e){$("submitStatus").textContent="ส่งไม่สำเร็จ: "+e.message}finally{busy=false;$("submitBtn").disabled=false}};
 const previous=localStorage.getItem("secretez_respondent_name")||"";$("respondentName").value=previous;
+ try{const captchaState=JSON.parse(localStorage.getItem(captchaVerifiedKey)||"null");if(captchaState?.verified===true){captchaPanel.classList.add("hidden");$("captchaPanelTwo").classList.add("hidden");fishingPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("identityStatus").textContent="ยืนยันตัวตนบนอุปกรณ์นี้แล้ว ไม่ต้องทำ CAPTCHA ซ้ำ";}}catch{}
 </script></body></html>
