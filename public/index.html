@@ -29,6 +29,21 @@
 .fishing-hold{width:100%;background:#d8efad;border-color:#d8efad;color:#10200b;touch-action:none;user-select:none}
 .fishing-status{font:11px var(--mono);color:#e2f5cf;text-align:center;min-height:24px;margin-top:12px}
 @media(max-width:420px){.fishing-track{height:100px}.fishing-fish{width:60px;height:60px}}
+
+/* reCAPTCHA-inspired image challenge styling */
+.captcha-panel{max-width:500px;margin:34px auto 18px;padding:0;background:#fff;border:1px solid #d5d5d5;color:#202124;box-shadow:0 2px 8px #0005}
+.captcha-title{display:block;background:#2878df;color:#fff;padding:18px 22px 4px;font:400 13px var(--sans);letter-spacing:0}
+.captcha-prompt{background:#2878df;color:#fff;margin:0;padding:0 22px 5px;font:800 25px/1.2 var(--sans)}
+.captcha-sub{background:#2878df;color:#eaf2ff;margin:0;padding:0 22px 18px;font:13px var(--sans)}
+.captcha-grid{margin:7px 7px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:0;background:#fff;border:0}
+.captcha-tile{aspect-ratio:1/1;border:1px solid #fff;background-color:#ddd;cursor:pointer}
+.captcha-tile.selected{outline:4px solid #2878df;outline-offset:-4px}
+.captcha-tile.selected:after{top:5px;right:5px;background:#2878df;color:#fff;border-radius:2px}
+.captcha-actions{margin:0;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e5e5e5}
+.captcha-count{color:#777;font:11px var(--mono)}
+.captcha-actions .btn{background:#2878df;color:#fff;border:0;border-radius:2px;min-width:116px;min-height:44px;padding:10px 22px;font-size:14px}
+.captcha-status{color:#555}
+@media(max-width:420px){.captcha-panel{margin:22px 0;padding:0}.captcha-grid{gap:2px;margin:5px}.captcha-prompt{font-size:22px}.captcha-title{padding:14px 16px 4px}.captcha-prompt,.captcha-sub{padding-left:16px;padding-right:16px}.captcha-tile.selected:after{width:19px;height:19px}}
 </style></head><body><main class="shell"><header class="top"><div class="brand">SECRETEZ <span style="color:#666">/ RESEARCH UNIT</span></div><div class="tag">PRIVATE STUDY · 01</div></header>
 <section class="hero hidden" id="hero"><div class="eyebrow">PERSONALITY & CAREER RESEARCH / 2026</div><h1>Understand the person.<br><span>Discover the direction.</span></h1><p>ตอบคำถามจากมุมมองของคุณเกี่ยวกับทั้งสามคนอย่างตรงไปตรงมา</p></section>
 
