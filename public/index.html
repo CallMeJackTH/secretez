@@ -5,15 +5,15 @@
 .captcha-title{font-size:12px;color:#aaa;font-family:var(--mono);letter-spacing:.12em}
 .captcha-prompt{font-size:21px;font-weight:800;line-height:1.35;margin:8px 0 5px}
 .captcha-sub{font-size:12px;color:#888;margin:0 0 16px}
-.captcha-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-.captcha-tile{position:relative;aspect-ratio:1/1;min-width:0;padding:0;border:1px solid #292929;background:#050505;cursor:pointer;overflow:hidden;display:grid;place-items:center}
+.captcha-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:3px;background:#050505;border:1px solid #292929}
+.captcha-tile{position:relative;aspect-ratio:1/1;width:100%;min-width:0;padding:0;border:2px solid #292929;background-color:#050505;cursor:pointer;overflow:hidden;display:grid;place-items:center;isolation:isolate}
 .captcha-tile:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .captcha-tile.selected{outline:3px solid #f2f2f2;outline-offset:-3px}
 .captcha-tile.selected:after{content:"✓";position:absolute;top:5px;right:6px;width:22px;height:22px;display:grid;place-items:center;background:#f2f2f2;color:#080808;font:bold 15px var(--sans)}
 .captcha-tile span{font:10px var(--mono);color:#303030}
 .captcha-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
 .captcha-count{font:10px var(--mono);color:#777}
-@media(max-width:420px){.captcha-grid{gap:4px}.captcha-panel{margin:22px 0;padding:14px}.captcha-tile.selected:after{width:19px;height:19px;top:3px;right:3px}}
+@media(max-width:420px){.captcha-grid{gap:6px;padding:3px}.captcha-panel{margin:22px 0;padding:14px}.captcha-tile.selected:after{width:19px;height:19px;top:3px;right:3px}}
 </style></head><body><main class="shell"><header class="top"><div class="brand">SECRETEZ <span style="color:#666">/ RESEARCH UNIT</span></div><div class="tag">PRIVATE STUDY · 01</div></header>
 <section class="hero hidden" id="hero"><div class="eyebrow">PERSONALITY & CAREER RESEARCH / 2026</div><h1>Understand the person.<br><span>Discover the direction.</span></h1><p>ตอบคำถามจากมุมมองของคุณเกี่ยวกับทั้งสามคนอย่างตรงไปตรงมา</p></section>
 
