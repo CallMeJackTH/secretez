@@ -185,6 +185,11 @@ function fishingLoop(now){
  if(fishingProgress<=0&&fishingElapsed>8&&fishingEscapeLock<=0){
   fishingReset("ปลาหลุดแล้ว! เริ่มตกใหม่และพยายามควบคุมให้ดีขึ้น");
  }
+ if(fishingProgress>=100){
+  fishingStarted=false;cancelAnimationFrame(fishingRaf);fishingHolding=false;fishingHold.disabled=true;
+  $("fishingState").textContent="FISH CAUGHT";$("fishingPercent").textContent="100%";$("fishingMeterFill").style.width="100%";$("fishingStatus").textContent="จับปลาได้สำเร็จ!";
+  fishingPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("respondentName").focus();window.scrollTo({top:0,behavior:"smooth"});return;
+ }
  if(remain<=0){
   fishingStarted=false;cancelAnimationFrame(fishingRaf);fishingHold.disabled=true;
   if(fishingProgress>=100){
