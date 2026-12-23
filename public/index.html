@@ -50,6 +50,22 @@
 .captcha-tool{width:26px;height:26px;padding:2px;border:0;background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer}
 .captcha-tool svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .captcha-tool:hover{color:#2878df}.captcha-tool:focus-visible{outline:2px solid #2878df;outline-offset:2px}
+
+/* Secret-code gated prize wheel */
+.wheel-unlock{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.wheel-input{width:100%;background:#090909;color:#fff;border:1px solid #555;padding:13px;font:inherit;margin:8px 0 12px}
+.wheel-stage{position:relative;width:min(76vw,310px);aspect-ratio:1;margin:24px auto 18px}
+.wheel-disc{width:100%;height:100%;border:7px solid #e8e8e8;border-radius:50%;box-shadow:0 0 0 5px #333,0 12px 32px #000b;transition:transform 5s cubic-bezier(.12,.72,.08,1);position:relative;background:conic-gradient(#f2f2f2 0 25%,#777 25% 50%,#222 50% 75%,#aaa 75% 100%)}
+.wheel-disc:after{content:"";position:absolute;inset:12px;border:1px solid #ffffff66;border-radius:50%}
+.wheel-center{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:#080808;border:3px solid #eee;display:grid;place-items:center;color:#fff;font:10px var(--mono);letter-spacing:.1em}
+.wheel-pointer{position:absolute;z-index:4;left:50%;top:-13px;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:0;border-bottom:30px solid #fff;filter:drop-shadow(0 2px 2px #000)}
+.wheel-prizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:15px 0}
+.wheel-prize{border:1px solid #333;background:#090909;padding:8px 10px;font-size:12px;color:#bbb}
+.wheel-prize strong{color:#eee;font:10px var(--mono);margin-right:7px}
+.wheel-meta{display:flex;justify-content:space-between;gap:10px;color:#aaa;font:10px var(--mono);letter-spacing:.1em;margin:12px 0}
+.wheel-result{border:1px solid #777;background:#090909;padding:18px;text-align:center;margin-top:15px}
+.wheel-result strong{display:block;font-size:20px;margin-top:5px;color:#fff}
+@media(max-width:420px){.wheel-stage{width:min(72vw,270px)}.wheel-prizes{grid-template-columns:1fr}}
 </style></head><body><main class="shell"><header class="top"><div class="brand">SECRETEZ <span style="color:#666">/ RESEARCH UNIT</span></div><div class="tag">PRIVATE STUDY · 01</div></header>
 <section class="hero hidden" id="hero"><div class="eyebrow">PERSONALITY & CAREER RESEARCH / 2026</div><h1>Understand the person.<br><span>Discover the direction.</span></h1><p>ตอบคำถามจากมุมมองของคุณเกี่ยวกับทั้งสามคนอย่างตรงไปตรงมา</p></section>
 
@@ -136,7 +152,23 @@
 <section class="panel hidden" id="identityPanel"><div class="head"><div><div class="kicker">WELCOME</div><h2>ก่อนเริ่มแบบประเมิน</h2></div><span class="tag">YOUR NAME</span></div><label class="fieldlabel" for="respondentName">กรอกชื่อของคุณเพื่อเริ่มต้น</label><input class="select" id="respondentName" type="text" maxlength="80" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น"><p class="muted" style="font-size:12px">ชื่อของคุณจะถูกส่งไปพร้อมคำตอบใน Telegram</p><button class="btn" id="startBtn">เริ่มทำแบบประเมิน →</button><div id="identityStatus" class="status"></div></section>
 <section class="panel hidden" id="formPanel"><div class="head"><div><div class="kicker" id="stageKicker">01 — PHUPHA</div><h2 id="stageTitle">ความคิดเห็นเกี่ยวกับภูผา</h2></div><span class="tag" id="draftLabel">DRAFT</span></div><div class="notice" id="stageNotice">ตอบทั้ง 3 คำถามเกี่ยวกับบุคคลนี้ จากนั้นไปยังคนถัดไป</div><div class="progressrow"><span>OVERALL COMPLETION</span><span id="progressText">0 / 9 ANSWERED</span></div><div class="progress"><i id="progressBar"></i></div><div id="questions"></div><div class="row" style="margin-top:20px"><button class="btn" id="nextStageBtn">ไปยังคนถัดไป →</button></div><div class="status" id="formStatus"></div></section>
 <section class="panel hidden" id="reviewPanel"><div class="head"><div><div class="kicker">03 — FINAL REVIEW</div><h2>ตรวจสอบก่อนส่งคำตอบ</h2></div></div><div class="notice">ส่งคำตอบทั้ง 9 ข้อเกี่ยวกับภูผา กันเนอร์ และปลื้ม พร้อมชื่อผู้เข้าร่วมไปยัง Telegram ในครั้งเดียว</div><div class="review" id="reviewContent"></div><div class="row"><button class="btn alt" id="backBtn">กลับไปแก้ไข</button><button class="btn" id="submitBtn">ยืนยันส่งคำตอบ</button></div><div class="status" id="submitStatus"></div></section>
-<section class="panel hidden" id="rewardPanel"><div class="head"><div><div class="kicker">SECRET REWARD</div><h2>ภารกิจโบนัสพิเศษ</h2></div><span class="tag">UNLOCKED</span></div><div class="notice" id="rewardMessage"></div><div style="margin:22px 0;padding:22px;text-align:center;border:1px dashed #777;background:#090909"><div class="kicker">YOUR SECRET CODE</div><div id="rewardCode" style="font:600 clamp(24px,7vw,42px) 'IBM Plex Mono',monospace;letter-spacing:.12em;overflow-wrap:anywhere;margin-top:10px">••••••••</div></div><p class="muted" style="font-size:13px">จำรหัสนี้ไว้ แล้วนำไปบอกภูผา กันเนอร์ หรือปลื้ม 1 ใน 3 คน หากบอกรหัสถูกต้อง คุณจะได้รับโบนัสรางวัลตามที่กำหนด</p></section>
+<section class="panel hidden" id="rewardPanel"><div class="head"><div><div class="kicker">SECRET REWARD</div><h2>ภารกิจโบนัสพิเศษ</h2></div><span class="tag">UNLOCKED</span></div><div class="notice" id="rewardMessage"></div><div style="margin:22px 0;padding:22px;text-align:center;border:1px dashed #777;background:#090909"><div class="kicker">YOUR SECRET CODE</div><div id="rewardCode" style="font:600 clamp(24px,7vw,42px) 'IBM Plex Mono',monospace;letter-spacing:.12em;overflow-wrap:anywhere;margin-top:10px">••••••••</div></div><p class="muted" style="font-size:13px">จำรหัสนี้ไว้ แล้วนำไปบอกภูผา กันเนอร์ หรือปลื้ม 1 ใน 3 คน หากบอกรหัสถูกต้อง คุณจะได้รับโบนัสรางวัลตามที่กำหนด</p>
+<div class="wheel-unlock">
+ <div class="kicker">SECOND SECRET / WHEEL ACCESS</div>
+ <h3 style="margin:6px 0">ปลดล็อกวงล้อรางวัล</h3>
+ <p class="muted" style="font-size:13px;margin:0 0 10px">กรอก Secret Code ชุดที่สองจากแอดมิน เพื่อรับสิทธิ์หมุนวงล้อฟรี 1 ครั้ง</p>
+ <label class="fieldlabel" for="wheelSecretInput">SECRET CODE</label>
+ <input class="wheel-input" id="wheelSecretInput" type="text" maxlength="80" autocomplete="off" placeholder="กรอก Secret Code จากแอดมิน">
+ <button class="btn" id="unlockWheelBtn" type="button">UNLOCK PRIZE WHEEL →</button>
+ <div class="status" id="wheelUnlockStatus"></div>
+ <div class="hidden" id="wheelArea">
+  <div class="wheel-stage"><div class="wheel-pointer"></div><div class="wheel-disc" id="wheelDisc"><div class="wheel-center">SPIN</div></div></div>
+  <div class="wheel-meta"><span>PRIZE POOL</span><span>SPINS LEFT: <b id="wheelSpinsLeft">1</b></span></div>
+  <div class="wheel-prizes" id="wheelPrizeList"></div>
+  <button class="btn" id="spinWheelBtn" type="button">SPIN THE WHEEL</button>
+  <div class="wheel-result hidden" id="wheelResult"><div class="kicker">YOUR RESULT</div><strong id="wheelResultText"></strong></div>
+ </div>
+</div></section>
 <footer class="footer"><span>SECRETEZ · CAREER INVESTIGATION</span><a href="/admin">ADMIN ACCESS ↗</a></footer></main>
 <script>
 const API="https://apjoutzwhwyqcjnodezv.supabase.co/functions/v1/career-api";
@@ -265,6 +297,24 @@ function fishingStart(){fishingStarted=true;fishingLast=performance.now();fishin
 fishingHold.addEventListener("contextmenu",e=>e.preventDefault());
 
 let respondentName="",stage=0,answers=Array(9).fill(""),busy=false;
+let assessmentId=null,wheelPrizes=[],wheelSpinsRemaining=0,wheelSpinning=false,wheelRotation=0,pendingSpinId=null;
+const wheelColors=["#f2f2f2","#777777","#242424","#b8b8b8","#555555","#dedede","#333333","#999999"];
+function renderWheel(prizes){
+ wheelPrizes=Array.isArray(prizes)?prizes:[];
+ const colors=wheelPrizes.map((_,i)=>wheelColors[i%wheelColors.length]);
+ const step=360/Math.max(1,wheelPrizes.length);
+ const stops=colors.map((color,i)=>color+" "+(i*step)+"deg "+((i+1)*step)+"deg").join(",");
+ $("wheelDisc").style.background="conic-gradient("+stops+")";
+ const list=$("wheelPrizeList");list.replaceChildren();
+ wheelPrizes.forEach((prize,i)=>{const item=document.createElement("div");item.className="wheel-prize";const number=document.createElement("strong");number.textContent=String(i+1).padStart(2,"0");const label=document.createElement("span");label.textContent=prize;item.append(number,label);list.append(item)});
+}
+function setWheelSpins(value){
+ wheelSpinsRemaining=Math.max(0,Number(value)||0);
+ $("wheelSpinsLeft").textContent=String(wheelSpinsRemaining);
+ $("spinWheelBtn").disabled=wheelSpinsRemaining<=0||wheelSpinning;
+ $("spinWheelBtn").textContent=wheelSpinsRemaining>0?"SPIN THE WHEEL":"NO SPINS LEFT";
+}
+
 const draftKey="secretez_full_assessment_draft";
 const captchaVerifiedKey="secretez_captcha_verified_v1";
 function saveDraft(){localStorage.setItem(draftKey,JSON.stringify({respondentName,answers,stage}));$("draftLabel").textContent="SAVED"}
@@ -293,7 +343,45 @@ function showReview(){const root=$("reviewContent");root.replaceChildren();PEOPL
 $("startBtn").onclick=()=>{respondentName=$("respondentName").value.trim();if(!respondentName){$("identityStatus").textContent="กรุณากรอกชื่อก่อนเริ่ม";$("respondentName").focus();return}if(respondentName.length>80){$("identityStatus").textContent="ชื่อต้องไม่เกิน 80 ตัวอักษร";return}localStorage.setItem("secretez_respondent_name",respondentName);const saved=JSON.parse(localStorage.getItem(draftKey)||"null");if(saved&&saved.respondentName===respondentName&&Array.isArray(saved.answers)&&saved.answers.length===9){answers=saved.answers;stage=Math.max(0,Math.min(2,saved.stage||0))}else{answers=Array(9).fill("");stage=0} $("identityPanel").classList.add("hidden");$("hero").classList.remove("hidden");$("formPanel").classList.remove("hidden");renderStage()};
 $("nextStageBtn").onclick=()=>{const current=answers.slice(stage*3,stage*3+3);const invalid=current.map((v,i)=>({i,reason:validateAnswer(v)})).filter(x=>x.reason);if(invalid.length){$("formStatus").textContent=invalid.map(x=>"ข้อ "+(x.i+1)+": "+x.reason).join(" · ");return}if(stage<2){stage++;saveDraft();renderStage()}else showReview()};
 $("backBtn").onclick=()=>{$("reviewPanel").classList.add("hidden");stage=2;renderStage()};
-$("submitBtn").onclick=async()=>{const invalid=answers.map((v,i)=>({i,reason:validateAnswer(v)})).filter(x=>x.reason);if(invalid.length){$("submitStatus").textContent="ยังส่งไม่ได้ — "+invalid.map(x=>"ข้อ "+(x.i+1)+": "+x.reason).join(" · ");return}if(busy||!confirm("ยืนยันส่งคำตอบทั้ง 9 ข้อ? หลังส่งแล้วจะไม่สามารถแก้ไขได้"))return;busy=true;$("submitBtn").disabled=true;$("submitStatus").textContent="กำลังบันทึกและส่งรายงาน...";try{const r=await fetch(API+"/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({respondentName,answers})});const d=await r.json();if(!r.ok)throw Error(d.error||"submit_failed");localStorage.removeItem(draftKey);$("formPanel").classList.add("hidden");$("reviewPanel").classList.add("hidden");$("submitStatus").textContent=d.telegramSent?"ส่งแบบประเมินครบทั้ง 3 คนเข้า Telegram สำเร็จแล้ว":"บันทึกคำตอบแล้ว แต่ Telegram ส่งไม่สำเร็จ กรุณาแจ้งผู้ดูแล";if(d.reward?.enabled&&d.reward.code){$("rewardCode").textContent=d.reward.code;$("rewardMessage").textContent=d.reward.message||"นำรหัสนี้ไปบอก 1 ใน 3 คนเพื่อรับโบนัส";$("rewardPanel").classList.remove("hidden");$("rewardPanel").scrollIntoView({behavior:"smooth"})}}catch(e){$("submitStatus").textContent="ส่งไม่สำเร็จ: "+e.message}finally{busy=false;$("submitBtn").disabled=false}};
+$("submitBtn").onclick=async()=>{const invalid=answers.map((v,i)=>({i,reason:validateAnswer(v)})).filter(x=>x.reason);if(invalid.length){$("submitStatus").textContent="ยังส่งไม่ได้ — "+invalid.map(x=>"ข้อ "+(x.i+1)+": "+x.reason).join(" · ");return}if(busy||!confirm("ยืนยันส่งคำตอบทั้ง 9 ข้อ? หลังส่งแล้วจะไม่สามารถแก้ไขได้"))return;busy=true;$("submitBtn").disabled=true;$("submitStatus").textContent="กำลังบันทึกและส่งรายงาน...";try{const r=await fetch(API+"/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({respondentName,answers})});const d=await r.json();if(!r.ok)throw Error(d.error||"submit_failed");assessmentId=d.assessmentId||null;localStorage.removeItem(draftKey);$("formPanel").classList.add("hidden");$("reviewPanel").classList.add("hidden");$("submitStatus").textContent=d.telegramSent?"ส่งแบบประเมินครบทั้ง 3 คนเข้า Telegram สำเร็จแล้ว":"บันทึกคำตอบแล้ว แต่ Telegram ส่งไม่สำเร็จ กรุณาแจ้งผู้ดูแล";if(d.reward?.enabled&&d.reward.code){$("rewardCode").textContent=d.reward.code;$("rewardMessage").textContent=d.reward.message||"นำรหัสนี้ไปบอก 1 ใน 3 คนเพื่อรับโบนัส";$("rewardPanel").classList.remove("hidden");$("rewardPanel").scrollIntoView({behavior:"smooth"})}}catch(e){$("submitStatus").textContent="ส่งไม่สำเร็จ: "+e.message}finally{busy=false;$("submitBtn").disabled=false}};
+
+$("unlockWheelBtn").onclick=async()=>{
+ const btn=$("unlockWheelBtn");const secretCode=$("wheelSecretInput").value.trim();
+ if(!assessmentId){$("wheelUnlockStatus").textContent="ไม่พบข้อมูลแบบประเมิน กรุณาส่งแบบประเมินให้สำเร็จก่อน";return}
+ if(!secretCode){$("wheelUnlockStatus").textContent="กรุณากรอก Secret Code";return}
+ btn.disabled=true;$("wheelUnlockStatus").textContent="กำลังตรวจสอบรหัส...";
+ try{
+  const response=await fetch(API+"/wheel-unlock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({assessmentId,secretCode})});
+  const data=await response.json();if(!response.ok)throw Error(data.error||"unlock_failed");
+  renderWheel(data.prizes);setWheelSpins(data.spinsRemaining);$("wheelArea").classList.remove("hidden");
+  $("wheelSecretInput").disabled=true;btn.classList.add("hidden");
+  $("wheelUnlockStatus").textContent="รหัสถูกต้อง — ปลดล็อกวงล้อแล้ว";
+ }catch(error){$("wheelUnlockStatus").textContent=error.message==="invalid_secret_code"?"Secret Code ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง":"ปลดล็อกไม่สำเร็จ: "+error.message}
+ finally{btn.disabled=false}
+};
+$("spinWheelBtn").onclick=async()=>{
+ if(wheelSpinning||wheelSpinsRemaining<=0)return;
+ wheelSpinning=true;const btn=$("spinWheelBtn");btn.disabled=true;btn.textContent="WHEEL IS SPINNING...";
+ if(!pendingSpinId)pendingSpinId=crypto.randomUUID();
+ try{
+  const response=await fetch(API+"/wheel-spin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({assessmentId,spinId:pendingSpinId})});
+  const data=await response.json();if(!response.ok)throw Error(data.error||"spin_failed");
+  pendingSpinId=null;
+  const slice=360/wheelPrizes.length;
+  const current=((wheelRotation%360)+360)%360;
+  const desired=(360-((Number(data.prizeIndex)+.5)*slice)+360)%360;
+  const delta=(desired-current+360)%360;
+  wheelRotation+=360*6+delta;
+  $("wheelDisc").style.transform="rotate("+wheelRotation+"deg)";
+  setWheelSpins(data.spinsRemaining);
+  $("wheelResult").classList.remove("hidden");$("wheelResultText").textContent=data.prize;
+  $("wheelUnlockStatus").textContent="สุ่มรางวัลสำเร็จ";
+ }catch(error){
+  $("wheelUnlockStatus").textContent=error.message==="no_spins_remaining"?"คุณใช้สิทธิ์หมุนหมดแล้ว":"หมุนไม่สำเร็จ: "+error.message;
+ }finally{
+  setTimeout(()=>{wheelSpinning=false;setWheelSpins(wheelSpinsRemaining);},5100);
+ }
+};
 const previous=localStorage.getItem("secretez_respondent_name")||"";$("respondentName").value=previous;
  try{const captchaState=JSON.parse(localStorage.getItem(captchaVerifiedKey)||"null");if(captchaState?.verified===true){captchaPanel.classList.add("hidden");$("captchaPanelTwo").classList.add("hidden");fishingPanel.classList.add("hidden");$("identityPanel").classList.remove("hidden");$("identityStatus").textContent="ยืนยันตัวตนบนอุปกรณ์นี้แล้ว ไม่ต้องทำ CAPTCHA ซ้ำ";}}catch{}
 </script></body></html>
