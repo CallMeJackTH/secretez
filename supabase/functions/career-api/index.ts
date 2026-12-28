@@ -144,7 +144,7 @@ Deno.serve(async (req: Request) => {
         alreadyUnlocked: !data,
         prizes: Array.isArray(settings.wheel_prizes) ? settings.wheel_prizes : [],
         weights: Array.isArray(settings.wheel_prize_weights) && settings.wheel_prize_weights.length === (Array.isArray(settings.wheel_prizes) ? settings.wheel_prizes.length : 0) ? settings.wheel_prize_weights : (settings.wheel_prizes || []).map(() => 1),
-        spinsRemaining: Math.max(0, 1 + Number(record.wheel_bonus_spins || 0) - Number(record.wheel_spins_used || 0))
+        spinsRemaining: Math.max(0, 5 + Number(record.wheel_bonus_spins || 0) - Number(record.wheel_spins_used || 0))
       });
     }
     if (route === "wheel-spin" && req.method === "POST") {
@@ -193,10 +193,11 @@ Deno.serve(async (req: Request) => {
       }
       if (route === "admin-wheel-settings" && req.method === "POST") {
         const secretCode = String(body.secretCode ?? "").trim().slice(0, 80);
-        const prizes = Array.isArray(body.prizes)
+        let prizes = Array.isArray(body.prizes)
           ? body.prizes.map((value: unknown) => String(value ?? "").trim()).filter((value: string) => value.length > 0)
           : [];
-        const weights = Array.isArray(body.weights) ? body.weights.map((value: unknown) => Number(value)) : prizes.map(() => 1);
+        let weights = Array.isArray(body.weights) ? body.weights.map((value: unknown) => Number(value)) : prizes.map(() => 1);
+        if (!prizes.includes("1 บาท")) { prizes.push("1 บาท"); weights.push(1); }
         if (secretCode.length < 4) return out({ error: "secret_code_must_be_at_least_4_characters" }, 400);
         if (prizes.length < 2 || prizes.length > 16 || prizes.some((value: string) => value.length > 80)) {
           return out({ error: "wheel_requires_2_to_16_prizes_each_max_80_characters" }, 400);
