@@ -167,11 +167,11 @@
  <div class="status" id="wheelUnlockStatus"></div>
  <div class="hidden" id="wheelArea">
   <div class="wheel-stage"><div class="wheel-pointer"></div><div class="wheel-disc" id="wheelDisc"><div class="wheel-center">SPIN</div></div></div>
-  <div class="wheel-meta"><span>PRIZE POOL · START WITH 5 SPINS</span><span>SPINS LEFT: <b id="wheelSpinsLeft">5</b></span></div>
+  <div class="wheel-meta"><span>SPINS 1–4 · 0 BAHT / SPIN 5 · 10 BAHT</span><span>LEFT: <b id="wheelSpinsLeft">5</b></span></div>
   <div class="wheel-prizes" id="wheelPrizeList"></div>
   <button class="btn" id="spinWheelBtn" type="button">SPIN THE WHEEL</button>
   <div class="wheel-result hidden" id="wheelResult"><div class="kicker">YOUR RESULT</div><strong id="wheelResultText"></strong></div>
-  <section class="secret-drop-alert hidden" id="secretDropAlert" role="status" aria-live="polite"><div class="kicker">ZERO SPINS · SECRET CHALLENGE</div><h2>หมดสิทธิ์หมุนแล้ว?</h2><p>ถ้าต้องการลุ้นรางวัล SECRET ให้ถอดรหัสข้อความนี้</p><div class="cipher-text">VHFUHW</div><p class="cipher-hint">คำใบ้: ใช้ Caesar Cipher (ROT-3) เลื่อนตัวอักษรภาษาอังกฤษถอยหลัง 3 ตำแหน่ง</p><p class="cipher-foot">DECODE THE MESSAGE TO CONTINUE</p></section>
+  <section class="secret-drop-alert hidden" id="secretDropAlert" role="region" aria-live="polite"><div class="kicker">ZERO SPINS · SECRET REWARD</div><h2>ปลดล็อกรางวัล 100 บาท</h2><p>ถอดรหัสข้อความ 2 ชั้นให้ถูกต้อง เพื่อรับ Secret Reward 100 บาท</p><div class="cipher-text" id="morseCipherText">...- / .... / ..-. / ..- / .... / .--</div><p class="cipher-hint" id="morseCipherHint">1) แปลรหัสมอร์ส (Morse Code) ให้เป็นตัวอักษรภาษาอังกฤษ<br>2) ใช้ Caesar Cipher (ROT-3) เลื่อนตัวอักษรถอยหลัง 3 ตำแหน่ง</p><p class="cipher-hint">ห้ามคัดลอกข้อความหรือใช้เครื่องมือช่วยถอดรหัส หากคัดลอก ระบบจะเปลี่ยนโจทย์ทันที</p><label class="fieldlabel" for="secretAnswerInput">คำตอบที่ถอดรหัสได้</label><input class="wheel-input" id="secretAnswerInput" type="text" maxlength="24" autocomplete="off" placeholder="พิมพ์คำตอบภาษาอังกฤษ"><button class="btn" id="submitSecretAnswer" type="button">VERIFY · CLAIM 100 BAHT</button><div class="status" id="secretAnswerStatus" aria-live="polite"></div><p class="cipher-foot">MORSE CODE → CAESAR CIPHER / ROT-3 BACKWARD</p></section>
  </div>
 </div></section>
 <footer class="footer"><span>SECRETEZ · CAREER INVESTIGATION</span><a href="/admin">ADMIN ACCESS ↗</a></footer></main>
@@ -310,7 +310,7 @@ function renderWheel(prizes,weights){
  $("wheelDisc").style.background="conic-gradient("+stops+")";
  const list=$("wheelPrizeList");list.replaceChildren();
  const totalWeight=wheelWeights.reduce((sum,value)=>sum+value,0)||wheelWeights.length;
- wheelPrizes.forEach((prize,i)=>{const item=document.createElement("div");item.className="wheel-prize";const number=document.createElement("strong");number.textContent="ช่อง "+String(i+1).padStart(2,"0");const label=document.createElement("span");label.textContent=prize;const rate=document.createElement("small");rate.textContent=(wheelWeights[i]/totalWeight*100).toFixed(2).replace(/\.?0+$/,"")+"% โอกาสดรอป";item.append(number,label,rate);list.append(item)});
+ wheelPrizes.forEach((prize,i)=>{const item=document.createElement("div");item.className="wheel-prize";const number=document.createElement("strong");number.textContent="ช่อง "+String(i+1).padStart(2,"0");const label=document.createElement("span");label.textContent=prize;const rate=document.createElement("small");rate.textContent=prize==="0 บาท"?"สปินที่ 1–4 · ได้แน่นอน":prize==="10 บาท"?"สปินที่ 5 · ได้แน่นอน":prize==="100 บาท"?"Secret Reward · ถอดรหัสสำเร็จ":"รางวัลเสริมจากผู้ดูแล";item.append(number,label,rate);list.append(item)});
 }
 function setWheelSpins(value){
  wheelSpinsRemaining=Math.max(0,Number(value)||0);
@@ -319,6 +319,33 @@ function setWheelSpins(value){
  $("spinWheelBtn").textContent=wheelSpinsRemaining>0?"SPIN THE WHEEL":"NO SPINS LEFT";
  $("secretDropAlert").classList.toggle("hidden",wheelSpinsRemaining>0);
 }
+
+const secretCipherVariants=[
+ {morse:"...- / .... / ..-. / ..- / .... / .--",hint:"MORSE → LETTERS → ROT-3 BACKWARD",answer:"SECRET"},
+ {morse:"... / ..- / .-.. / -.-. / ....",hint:"MORSE → LETTERS → ROT-3 BACKWARD",answer:"PRIZE"},
+ {morse:". / .-. / --.- / -..- / ...-",hint:"MORSE → LETTERS → ROT-3 BACKWARD",answer:"BONUS"}
+];
+let secretCipherIndex=0,secretClaimBusy=false;
+function rotateSecretCipher(reason){
+ if($("secretDropAlert").classList.contains("hidden"))return;
+ secretCipherIndex=(secretCipherIndex+1)%secretCipherVariants.length;
+ const v=secretCipherVariants[secretCipherIndex];$("morseCipherText").textContent=v.morse;$("morseCipherHint").textContent=v.hint;
+ $("secretAnswerInput").value="";$("secretAnswerStatus").textContent=reason||"ตรวจพบการคัดลอก — เปลี่ยนโจทย์ใหม่แล้ว";
+}
+document.addEventListener("copy",event=>{if(!$("secretDropAlert").classList.contains("hidden")){event.preventDefault();rotateSecretCipher("ตรวจพบการคัดลอก — เปลี่ยนโจทย์ทันที")}});
+document.addEventListener("keydown",event=>{if(event.key==="PrintScreen"&&!$("secretDropAlert").classList.contains("hidden")){event.preventDefault();rotateSecretCipher("ตรวจพบปุ่ม Print Screen — เปลี่ยนโจทย์ใหม่แล้ว")}});
+$("submitSecretAnswer").onclick=async()=>{
+ if(secretClaimBusy||!assessmentId)return;const answer=$("secretAnswerInput").value.trim().toUpperCase();
+ if(!answer){$("secretAnswerStatus").textContent="กรุณาพิมพ์คำตอบก่อน";return}
+ secretClaimBusy=true;$("submitSecretAnswer").disabled=true;$("secretAnswerStatus").textContent="กำลังตรวจสอบคำตอบ...";
+ try{
+  const response=await fetch(API+"/secret-challenge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({assessmentId,answer})});
+  const data=await response.json();if(!response.ok)throw Error(data.error||"verification_failed");
+  $("secretAnswerStatus").textContent=data.alreadyClaimed?"รางวัล 100 บาทนี้ถูกปลดล็อกไปแล้ว":"ถอดรหัสสำเร็จ! คุณได้รับ Secret Reward 100 บาท";
+  $("secretAnswerInput").disabled=true;$("submitSecretAnswer").textContent="100 BAHT UNLOCKED";
+ }catch(error){$("secretAnswerStatus").textContent=error.message==="incorrect_answer"?"รหัสยังไม่ถูกต้อง ลองถอดใหม่อีกครั้ง":"ตรวจสอบไม่สำเร็จ กรุณาลองอีกครั้ง"}
+ finally{secretClaimBusy=false;$("submitSecretAnswer").disabled=false}
+};
 
 
 const RIDDLE_TIME_MS=8000;
