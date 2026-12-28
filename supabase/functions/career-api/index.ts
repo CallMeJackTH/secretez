@@ -134,14 +134,14 @@ Deno.serve(async (req: Request) => {
       const assessmentId = String(body.assessmentId ?? "");
       const stage = Number(body.stage);
       const answer = String(body.answer ?? "").trim().toUpperCase().replace(/\s+/g, "");
-      const stageAnswers = ["SECRET"];
+      const stageAnswers = ["SECRET", "PUZZLE", "REWARD"];
       if (!/^[0-9a-f-]{36}$/i.test(assessmentId)) return out({ error: "invalid_assessment_id" }, 400);
-      if (!Number.isInteger(stage) || stage < 1 || stage > 1) return out({ error: "invalid_stage" }, 400);
+      if (!Number.isInteger(stage) || stage < 1 || stage > 3) return out({ error: "invalid_stage" }, 400);
       const { data: assessment, error: assessmentError } = await db.from("career_assessments").select("id,cipher_stage").eq("id", assessmentId).maybeSingle();
       if (assessmentError) throw assessmentError;
       if (!assessment) return out({ error: "assessment_not_found" }, 404);
       const currentStage = Number(assessment.cipher_stage || 0);
-      if (stage <= currentStage) return out({ ok: true, alreadyPassed: true, stage, currentStage, completed: currentStage >= 1 });
+      if (stage <= currentStage) return out({ ok: true, alreadyPassed: true, stage, currentStage, completed: currentStage >= 3 });
       if (stage !== currentStage + 1) return out({ error: "stage_locked", currentStage }, 409);
       if (answer !== stageAnswers[stage - 1]) return out({ error: "incorrect_answer" }, 403);
       const { data: updated, error: updateError } = await db.from("career_assessments").update({ cipher_stage: stage }).eq("id", assessmentId).eq("cipher_stage", currentStage).select("id,cipher_stage").maybeSingle();
@@ -151,9 +151,9 @@ Deno.serve(async (req: Request) => {
         if (latestError) throw latestError;
         const latestStage = Number(latest?.cipher_stage || 0);
         if (latestStage < stage) return out({ error: "stage_locked", currentStage: latestStage }, 409);
-        return out({ ok: true, alreadyPassed: true, stage, currentStage: latestStage, completed: latestStage >= 1 });
+        return out({ ok: true, alreadyPassed: true, stage, currentStage: latestStage, completed: latestStage >= 3 });
       }
-      return out({ ok: true, stage, currentStage: stage, completed: stage === 1 });
+      return out({ ok: true, stage, currentStage: stage, completed: stage === 3 });
     }
     if (route === "secret-challenge" && req.method === "POST") {
       const assessmentId = String(body.assessmentId ?? "");
@@ -162,7 +162,7 @@ Deno.serve(async (req: Request) => {
         .select("id,cipher_stage,secret_reward_claimed_at").eq("id", assessmentId).maybeSingle();
       if (assessmentError) throw assessmentError;
       if (!assessment) return out({ error: "assessment_not_found" }, 404);
-      if (Number(assessment.cipher_stage || 0) < 1) return out({ error: "cipher_not_completed" }, 403);
+      if (Number(assessment.cipher_stage || 0) < 3) return out({ error: "cipher_not_completed" }, 403);
       if (assessment.secret_reward_claimed_at) return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
       const { data, error } = await db.from("career_assessments").update({ secret_reward_claimed_at: new Date().toISOString() })
         .eq("id", assessmentId).is("secret_reward_claimed_at", null).select("id,respondent_name").maybeSingle();
