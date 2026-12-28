@@ -7,7 +7,7 @@ A private three-participant career and personality observation study focused on 
 - `gunner` — Gunner
 - `ploom` — Ploom
 
-Each participant independently answers 15 open-ended questions. The site saves local drafts, requires a final review, and accepts one final submission per participant. Admin can inspect all responses, compare answers question by question, export JSON/CSV, and reset an individual participant.
+Each participant has one open-ended question (three answers total): what PhuPha, Gunner, and Ploom are like, and why the respondent sees them that way. The site saves local drafts, requires a final review, and accepts one final submission per participant. Admin can inspect all responses, compare answers question by question, export JSON/CSV, and reset an individual participant.
 
 ## Stack
 - Static HTML/CSS/JavaScript on Vercel (`public/`)
@@ -40,7 +40,7 @@ Function endpoint:
 - `/admin` — private admin console
 
 ## Telegram message format
-One separate formatted message is sent per participant after final submission. It includes the participant name, subject, timestamp, and all 15 numbered answers. If Telegram is not configured or delivery fails, the submission remains saved and the admin console shows it as pending.
+One separate formatted message is sent per participant after final submission. It includes the participant name, subject, timestamp, and all three answers, one per person. If Telegram is not configured or delivery fails, the submission remains saved and the admin console shows it as pending.
 
 ## Deploy
 Connect `CallMeJackTH/secretez` to Vercel with project root at repository root, no build command, and output directory `public`. Ensure the `/admin` rewrite in `vercel.json` remains enabled.
