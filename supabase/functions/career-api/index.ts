@@ -122,12 +122,16 @@ Deno.serve(async (req: Request) => {
       const answer = String(body.answer ?? "").trim().toUpperCase();
       if (!/^[0-9a-f-]{36}$/i.test(assessmentId)) return out({ error: "invalid_assessment_id" }, 400);
       if (!new Set(["SECRET", "PRIZE", "BONUS"]).has(answer)) return out({ error: "incorrect_answer" }, 403);
-      const { data, error } = await db.from("career_assessments").update({ secret_reward_claimed_at: new Date().toISOString() }).eq("id", assessmentId).is("secret_reward_claimed_at", null).select("id").maybeSingle();
+      const { data: assessment, error: assessmentError } = await db.from("career_assessments")
+        .select("id,wheel_spins_used,secret_reward_claimed_at").eq("id", assessmentId).maybeSingle();
+      if (assessmentError) throw assessmentError;
+      if (!assessment) return out({ error: "assessment_not_found" }, 404);
+      if (Number(assessment.wheel_spins_used || 0) < 5) return out({ error: "spins_not_completed" }, 403);
+      if (assessment.secret_reward_claimed_at) return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
+      const { data, error } = await db.from("career_assessments").update({ secret_reward_claimed_at: new Date().toISOString() })
+        .eq("id", assessmentId).is("secret_reward_claimed_at", null).select("id").maybeSingle();
       if (error) throw error;
       if (data) return out({ ok: true, reward: "100 บาท", alreadyClaimed: false });
-      const { data: existing, error: readError } = await db.from("career_assessments").select("id,secret_reward_claimed_at").eq("id", assessmentId).maybeSingle();
-      if (readError) throw readError;
-      if (!existing) return out({ error: "assessment_not_found" }, 404);
       return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
     }
 
