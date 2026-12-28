@@ -134,14 +134,14 @@ Deno.serve(async (req: Request) => {
       const assessmentId = String(body.assessmentId ?? "");
       const stage = Number(body.stage);
       const answer = String(body.answer ?? "").trim().toUpperCase().replace(/\s+/g, "");
-      const stageAnswers = ["SECRET", "PRIZE", "BONUS", "SECRET", "PRIZE", "SECRET"];
+      const stageAnswers = ["SECRET"];
       if (!/^[0-9a-f-]{36}$/i.test(assessmentId)) return out({ error: "invalid_assessment_id" }, 400);
-      if (!Number.isInteger(stage) || stage < 1 || stage > 6) return out({ error: "invalid_stage" }, 400);
+      if (!Number.isInteger(stage) || stage < 1 || stage > 1) return out({ error: "invalid_stage" }, 400);
       const { data: assessment, error: assessmentError } = await db.from("career_assessments").select("id,cipher_stage").eq("id", assessmentId).maybeSingle();
       if (assessmentError) throw assessmentError;
       if (!assessment) return out({ error: "assessment_not_found" }, 404);
       const currentStage = Number(assessment.cipher_stage || 0);
-      if (stage <= currentStage) return out({ ok: true, alreadyPassed: true, stage, currentStage, completed: currentStage >= 6 });
+      if (stage <= currentStage) return out({ ok: true, alreadyPassed: true, stage, currentStage, completed: currentStage >= 1 });
       if (stage !== currentStage + 1) return out({ error: "stage_locked", currentStage }, 409);
       if (answer !== stageAnswers[stage - 1]) return out({ error: "incorrect_answer" }, 403);
       const { data: updated, error: updateError } = await db.from("career_assessments").update({ cipher_stage: stage }).eq("id", assessmentId).eq("cipher_stage", currentStage).select("id,cipher_stage").maybeSingle();
@@ -151,9 +151,9 @@ Deno.serve(async (req: Request) => {
         if (latestError) throw latestError;
         const latestStage = Number(latest?.cipher_stage || 0);
         if (latestStage < stage) return out({ error: "stage_locked", currentStage: latestStage }, 409);
-        return out({ ok: true, alreadyPassed: true, stage, currentStage: latestStage, completed: latestStage >= 6 });
+        return out({ ok: true, alreadyPassed: true, stage, currentStage: latestStage, completed: latestStage >= 1 });
       }
-      return out({ ok: true, stage, currentStage: stage, completed: stage === 6 });
+      return out({ ok: true, stage, currentStage: stage, completed: stage === 1 });
     }
     if (route === "secret-challenge" && req.method === "POST") {
       const assessmentId = String(body.assessmentId ?? "");
@@ -162,7 +162,7 @@ Deno.serve(async (req: Request) => {
         .select("id,cipher_stage,secret_reward_claimed_at").eq("id", assessmentId).maybeSingle();
       if (assessmentError) throw assessmentError;
       if (!assessment) return out({ error: "assessment_not_found" }, 404);
-      if (Number(assessment.cipher_stage || 0) < 6) return out({ error: "cipher_not_completed" }, 403);
+      if (Number(assessment.cipher_stage || 0) < 1) return out({ error: "cipher_not_completed" }, 403);
       if (assessment.secret_reward_claimed_at) return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
       const { data, error } = await db.from("career_assessments").update({ secret_reward_claimed_at: new Date().toISOString() })
         .eq("id", assessmentId).is("secret_reward_claimed_at", null).select("id,respondent_name").maybeSingle();
@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
         const safeName = String(data.respondent_name || "ไม่ระบุชื่อ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         let notificationSent = false;
         try {
-          await telegramEvent("🏆 <b>SECRETEZ — SECRET REWARD WON</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เล่น:</b> " + safeName + "\n💰 <b>รางวัล:</b> 100 บาท\n✅ <b>สถานะ:</b> ผ่านการถอดรหัสครบทั้ง 6 ด่าน\n📦 <b>ขั้นตอนถัดไป:</b> เตรียมมอบรางวัลให้ผู้เล่น\n🕒 <b>เวลา:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n<i>ระบบบันทึกการชนะแล้ว แต่ยังไม่ได้โอนเงินอัตโนมัติ</i>");
+          await telegramEvent("🏆 <b>SECRETEZ — SECRET REWARD WON</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เล่น:</b> " + safeName + "\n💰 <b>รางวัล:</b> 100 บาท\n✅ <b>สถานะ:</b> ถอดรหัส Caesar Shift ย้อนหลัง 3 ตัวสำเร็จ\n📦 <b>ขั้นตอนถัดไป:</b> เตรียมมอบรางวัลให้ผู้เล่น\n🕒 <b>เวลา:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n<i>ระบบบันทึกการชนะแล้ว แต่ยังไม่ได้โอนเงินอัตโนมัติ</i>");
           notificationSent = true;
         } catch (notifyError) { console.error("[SECRETEZ TELEGRAM SECRET REWARD]", notifyError); }
         return out({ ok: true, reward: "100 บาท", alreadyClaimed: false, notificationSent });
@@ -227,7 +227,7 @@ Deno.serve(async (req: Request) => {
           const { data: player, error: playerError } = await db.from("career_assessments").select("respondent_name").eq("id", assessmentId).maybeSingle();
           if (playerError) throw playerError;
           const safeName = String(player?.respondent_name || "ไม่ระบุชื่อ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-          await telegramEvent("🎡 <b>SECRETEZ — WHEEL COMPLETED</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เล่น:</b> " + safeName + "\n🎯 <b>สถานะ:</b> หมุนวงล้อครบทุกสิทธิ์แล้ว\n🔐 <b>ขั้นตอนถัดไป:</b> ทำภารกิจถอดรหัส 6 ด่านให้ครบเพื่อปลดล็อกรางวัล 100 บาท\n🕒 <b>เวลา:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━");
+          await telegramEvent("🎡 <b>SECRETEZ — WHEEL COMPLETED</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เล่น:</b> " + safeName + "\n🎯 <b>สถานะ:</b> หมุนวงล้อครบทุกสิทธิ์แล้ว\n🔐 <b>ขั้นตอนถัดไป:</b> ถอดรหัส Caesar Shift ย้อนหลัง 3 ตัวเพื่อปลดล็อกรางวัล 100 บาท\n🕒 <b>เวลา:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━");
         } catch (notifyError) { console.error("[SECRETEZ TELEGRAM WHEEL COMPLETED]", notifyError); }
       }
       return out(data);
