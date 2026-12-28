@@ -298,13 +298,14 @@ function fishingStart(){fishingStarted=true;fishingLast=performance.now();fishin
 fishingHold.addEventListener("contextmenu",e=>e.preventDefault());
 
 let respondentName="",stage=0,answers=Array(3).fill(""),busy=false;
-let assessmentId=null,wheelPrizes=[],wheelSpinsRemaining=0,wheelSpinning=false,wheelRotation=0,pendingSpinId=null;
+let assessmentId=null,wheelPrizes=[],wheelWeights=[],wheelSpinsRemaining=0,wheelSpinning=false,wheelRotation=0,pendingSpinId=null;
 const wheelColors=["#f2f2f2","#777777","#242424","#b8b8b8","#555555","#dedede","#333333","#999999"];
-function renderWheel(prizes){
+function renderWheel(prizes,weights){
  wheelPrizes=Array.isArray(prizes)?prizes:[];
+ wheelWeights=Array.isArray(weights)&&weights.length===wheelPrizes.length?weights.map(x=>Math.max(0,Number(x)||0)):wheelPrizes.map(()=>1);
+ let total=wheelWeights.reduce((sum,value)=>sum+value,0);if(total<=0){wheelWeights=wheelPrizes.map(()=>1);total=wheelPrizes.length}
  const colors=wheelPrizes.map((_,i)=>wheelColors[i%wheelColors.length]);
- const step=360/Math.max(1,wheelPrizes.length);
- const stops=colors.map((color,i)=>color+" "+(i*step)+"deg "+((i+1)*step)+"deg").join(",");
+ let cumulative=0;const stops=colors.map((color,i)=>{const start=cumulative/total*360;cumulative+=wheelWeights[i];return color+" "+start+"deg "+(cumulative/total*360)+"deg"}).join(",");
  $("wheelDisc").style.background="conic-gradient("+stops+")";
  const list=$("wheelPrizeList");list.replaceChildren();
  wheelPrizes.forEach((prize,i)=>{const item=document.createElement("div");item.className="wheel-prize";const number=document.createElement("strong");number.textContent=String(i+1).padStart(2,"0");const label=document.createElement("span");label.textContent=prize;item.append(number,label);list.append(item)});
@@ -358,7 +359,7 @@ $("unlockWheelBtn").onclick=async()=>{
  try{
   const response=await fetch(API+"/wheel-unlock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({assessmentId,secretCode})});
   const data=await response.json();if(!response.ok)throw Error(data.error||"unlock_failed");
-  renderWheel(data.prizes);setWheelSpins(data.spinsRemaining);$("wheelArea").classList.remove("hidden");
+  renderWheel(data.prizes,data.weights);setWheelSpins(data.spinsRemaining);$("wheelArea").classList.remove("hidden");
   $("wheelSecretInput").disabled=true;btn.classList.add("hidden");
   $("wheelUnlockStatus").textContent="รหัสถูกต้อง — ปลดล็อกวงล้อแล้ว";
  }catch(error){$("wheelUnlockStatus").textContent=error.message==="invalid_secret_code"?"Secret Code ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง":"ปลดล็อกไม่สำเร็จ: "+error.message}
@@ -372,9 +373,12 @@ $("spinWheelBtn").onclick=async()=>{
   const response=await fetch(API+"/wheel-spin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({assessmentId,spinId:pendingSpinId})});
   const data=await response.json();if(!response.ok)throw Error(data.error||"spin_failed");
   pendingSpinId=null;
-  const slice=360/wheelPrizes.length;
+  const totalWeight=wheelWeights.reduce((sum,value)=>sum+value,0)||wheelWeights.length;
+  const beforeWeight=wheelWeights.slice(0,Number(data.prizeIndex)).reduce((sum,value)=>sum+value,0);
+  const selectedWeight=wheelWeights[Number(data.prizeIndex)]||1;
+  const desiredCenter=(beforeWeight+selectedWeight/2)/totalWeight*360;
   const current=((wheelRotation%360)+360)%360;
-  const desired=(360-((Number(data.prizeIndex)+.5)*slice)+360)%360;
+  const desired=(360-desiredCenter+360)%360;
   const delta=(desired-current+360)%360;
   wheelRotation+=360*6+delta;
   $("wheelDisc").style.transform="rotate("+wheelRotation+"deg)";
