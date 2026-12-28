@@ -248,7 +248,7 @@ Deno.serve(async (req: Request) => {
         const message = String(body.message ?? "").trim().slice(0, 500);
         const enabled = body.enabled === true;
         if (enabled && code.length < 3) return out({ error: "reward_code_must_be_at_least_3_characters" }, 400);
-        const { error } = await db.from("career_reward_settings").upsert({ id: true, reward_code: code, reward_message: message || "นำรหัสนี้ไปบอกภูผา กันเนอร์ หรือปลื้ม 1 ใน 3 คน หากตอบถูกจะได้รับโบนัสรางวัล", enabled, updated_at: new Date().toISOString() }, { onConflict: "id" });
+        const { error } = await db.from("career_reward_settings").upsert({ id: true, reward_code: code, reward_message: message || "เอารหัสไปบอกภูผา", enabled, updated_at: new Date().toISOString() }, { onConflict: "id" });
         if (error) throw error;
         return out({ ok: true });
       }
