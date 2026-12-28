@@ -58,7 +58,8 @@
 .wheel-disc{width:100%;height:100%;border:7px solid #e8e8e8;border-radius:50%;box-shadow:0 0 0 5px #333,0 12px 32px #000b;transition:transform 5s cubic-bezier(.12,.72,.08,1);position:relative;background:conic-gradient(#f2f2f2 0 25%,#777 25% 50%,#222 50% 75%,#aaa 75% 100%)}
 .wheel-disc:after{content:"";position:absolute;inset:12px;border:1px solid #ffffff66;border-radius:50%}
 .wheel-center{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:#080808;border:3px solid #eee;display:grid;place-items:center;color:#fff;font:10px var(--mono);letter-spacing:.1em}
-.wheel-pointer{position:absolute;z-index:4;left:50%;top:-13px;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:0;border-bottom:30px solid #fff;filter:drop-shadow(0 2px 2px #000)}
+.wheel-pointer{position:absolute;z-index:4;left:50%;top:-13px;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #fff;border-bottom:0;filter:drop-shadow(0 2px 2px #000)}
+.wheel-labels{position:absolute;inset:0;z-index:1;pointer-events:none}.wheel-slice-label{position:absolute;transform:translate(-50%,-50%);min-width:44px;max-width:86px;padding:4px 5px;border-radius:7px;color:#fff;font:800 clamp(9px,2.5vw,12px)/1.15 var(--sans);text-align:center;text-shadow:0 1px 3px #000,0 0 5px #000;white-space:normal;overflow-wrap:anywhere;letter-spacing:-.02em}.wheel-prize{display:flex;align-items:center;gap:8px}.wheel-prize-color{width:12px;height:12px;flex:0 0 12px;border-radius:50%;box-shadow:0 0 0 2px #ffffff22}.wheel-prize-copy{display:flex;flex-direction:column;min-width:0}.wheel-prize-copy small{display:block;color:#888;font-size:10px;line-height:1.35;margin-top:3px}.wheel-result{border-color:#8b5cf6;background:linear-gradient(135deg,#17102b,#090909)}.wheel-result strong{font-size:clamp(26px,7vw,38px);color:#f0abfc}
 .wheel-prizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:15px 0}
 .wheel-prize{border:1px solid #333;background:#090909;padding:8px 10px;font-size:12px;color:#bbb}
 .wheel-prize strong{color:#eee;font:10px var(--mono);margin-right:7px}
@@ -166,7 +167,7 @@
  <button class="btn" id="unlockWheelBtn" type="button">UNLOCK PRIZE WHEEL →</button>
  <div class="status" id="wheelUnlockStatus"></div>
  <div class="hidden" id="wheelArea">
-  <div class="wheel-stage"><div class="wheel-pointer"></div><div class="wheel-disc" id="wheelDisc"><div class="wheel-center">SPIN</div></div></div>
+  <div class="wheel-stage"><div class="wheel-pointer" aria-hidden="true"></div><div class="wheel-disc" id="wheelDisc"><div class="wheel-labels" id="wheelLabels"></div><div class="wheel-center">SPIN</div></div></div>
   <div class="wheel-meta"><span>SPINS 1–4 · 0 BAHT / SPIN 5 · 10 BAHT</span><span>LEFT: <b id="wheelSpinsLeft">5</b></span></div>
   <div class="wheel-prizes" id="wheelPrizeList"></div>
   <button class="btn" id="spinWheelBtn" type="button">SPIN THE WHEEL</button>
@@ -300,17 +301,42 @@ fishingHold.addEventListener("contextmenu",e=>e.preventDefault());
 
 let respondentName="",stage=0,answers=Array(3).fill(""),busy=false;
 let assessmentId=null,wheelPrizes=[],wheelWeights=[],wheelSpinsRemaining=0,wheelSpinning=false,wheelRotation=0,pendingSpinId=null;
-const wheelColors=["#f2f2f2","#777777","#242424","#b8b8b8","#555555","#dedede","#333333","#999999"];
+const wheelColors=["#e11d48","#2563eb","#16a34a","#d97706","#9333ea","#0891b2","#db2777","#65a30d"];
 function renderWheel(prizes,weights){
  wheelPrizes=Array.isArray(prizes)?prizes:[];
  wheelWeights=Array.isArray(weights)&&weights.length===wheelPrizes.length?weights.map(x=>Math.max(1,Number(x)||0)):wheelPrizes.map(()=>1);
- let total=wheelWeights.reduce((sum,value)=>sum+value,0);if(total<=0){wheelWeights=wheelPrizes.map(()=>1);total=wheelPrizes.length}
+ let total=wheelWeights.reduce((sum,value)=>sum+value,0);
+ if(total<=0){wheelWeights=wheelPrizes.map(()=>1);total=wheelPrizes.length||1}
  const colors=wheelPrizes.map((_,i)=>wheelColors[i%wheelColors.length]);
- let cumulative=0;const stops=colors.map((color,i)=>{const start=cumulative/total*360;cumulative+=wheelWeights[i];return color+" "+start+"deg "+(cumulative/total*360)+"deg"}).join(",");
- $("wheelDisc").style.background="conic-gradient("+stops+")";
+ let cumulative=0;
+ const stops=colors.map((color,i)=>{const from=cumulative/total*360;cumulative+=wheelWeights[i];return color+" "+from+"deg "+(cumulative/total*360)+"deg"}).join(",");
+ $("wheelDisc").style.background="conic-gradient(from 0deg,"+stops+")";
+ const labels=$("wheelLabels");labels.replaceChildren();
+ let angleSoFar=0;
+ wheelPrizes.forEach((prize,i)=>{
+  const slice=wheelWeights[i]/total*360;
+  const mid=angleSoFar+slice/2;
+  const radians=(mid-90)*Math.PI/180;
+  const radius=wheelPrizes.length>6?29:34;
+  const label=document.createElement("span");
+  label.className="wheel-slice-label";
+  label.textContent=prize;
+  label.style.left=(50+Math.cos(radians)*radius)+"%";
+  label.style.top=(50+Math.sin(radians)*radius)+"%";
+  label.title=prize;
+  labels.append(label);
+  angleSoFar+=slice;
+ });
  const list=$("wheelPrizeList");list.replaceChildren();
- const totalWeight=wheelWeights.reduce((sum,value)=>sum+value,0)||wheelWeights.length;
- wheelPrizes.forEach((prize,i)=>{const item=document.createElement("div");item.className="wheel-prize";const number=document.createElement("strong");number.textContent="ช่อง "+String(i+1).padStart(2,"0");const label=document.createElement("span");label.textContent=prize;const rate=document.createElement("small");rate.textContent=prize==="0 บาท"?"สปินที่ 1–4 · ได้แน่นอน":prize==="10 บาท"?"สปินที่ 5 · ได้แน่นอน":prize==="100 บาท"?"Secret Reward · ถอดรหัสสำเร็จ":"รางวัลเสริมจากผู้ดูแล";item.append(number,label,rate);list.append(item)});
+ wheelPrizes.forEach((prize,i)=>{
+  const item=document.createElement("div");item.className="wheel-prize";
+  const swatch=document.createElement("span");swatch.className="wheel-prize-color";swatch.style.background=colors[i];
+  const copy=document.createElement("span");copy.className="wheel-prize-copy";
+  const label=document.createElement("strong");label.textContent=prize;
+  const note=document.createElement("small");
+  note.textContent=prize==="0 บาท"?"สปิน 1–4 · รับแน่นอน":prize==="10 บาท"?"สปิน 5 · รับแน่นอน":prize==="100 บาท"?"Secret Reward · ถอดรหัสสำเร็จ":"รางวัลเสริมจากแอดมิน";
+  copy.append(label,note);item.append(swatch,copy);list.append(item);
+ });
 }
 function setWheelSpins(value){
  wheelSpinsRemaining=Math.max(0,Number(value)||0);
