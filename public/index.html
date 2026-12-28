@@ -63,7 +63,7 @@
 .wheel-prize{border:1px solid #333;background:#090909;padding:8px 10px;font-size:12px;color:#bbb}
 .wheel-prize strong{color:#eee;font:10px var(--mono);margin-right:7px}
 .wheel-meta{display:flex;justify-content:space-between;gap:10px;color:#aaa;font:10px var(--mono);letter-spacing:.1em;margin:12px 0}
-.wheel-result{border:1px solid #777;background:#090909;padding:18px;text-align:center;margin-top:15px}
+.secret-drop-alert{margin-top:24px;padding:clamp(24px,6vw,44px);border:1px solid #eee;background:linear-gradient(145deg,#171717,#080808);text-align:center;box-shadow:0 0 45px #ffffff12}.secret-drop-alert h2{font-size:clamp(28px,7vw,48px);line-height:1.2;margin:12px 0}.secret-drop-alert p{color:#bbb}.cipher-text{font:800 clamp(38px,12vw,72px)/1.2 var(--mono);letter-spacing:.22em;padding:20px 8px;margin:22px auto;border:1px solid #555;background:#050505;max-width:420px}.cipher-hint{font-size:14px}.cipher-foot{font:10px var(--mono);letter-spacing:.2em;color:#888!important}.wheel-result{border:1px solid #777;background:#090909;padding:18px;text-align:center;margin-top:15px}
 .wheel-result strong{display:block;font-size:20px;margin-top:5px;color:#fff}
 @media(max-width:420px){.wheel-stage{width:min(72vw,270px)}.wheel-prizes{grid-template-columns:1fr}}
 
@@ -167,10 +167,11 @@
  <div class="status" id="wheelUnlockStatus"></div>
  <div class="hidden" id="wheelArea">
   <div class="wheel-stage"><div class="wheel-pointer"></div><div class="wheel-disc" id="wheelDisc"><div class="wheel-center">SPIN</div></div></div>
-  <div class="wheel-meta"><span>PRIZE POOL</span><span>SPINS LEFT: <b id="wheelSpinsLeft">1</b></span></div>
+  <div class="wheel-meta"><span>PRIZE POOL · START WITH 5 SPINS</span><span>SPINS LEFT: <b id="wheelSpinsLeft">5</b></span></div>
   <div class="wheel-prizes" id="wheelPrizeList"></div>
   <button class="btn" id="spinWheelBtn" type="button">SPIN THE WHEEL</button>
   <div class="wheel-result hidden" id="wheelResult"><div class="kicker">YOUR RESULT</div><strong id="wheelResultText"></strong></div>
+  <section class="secret-drop-alert hidden" id="secretDropAlert" role="status" aria-live="polite"><div class="kicker">ZERO SPINS · SECRET CHALLENGE</div><h2>หมดสิทธิ์หมุนแล้ว?</h2><p>ถ้าต้องการลุ้นรางวัล SECRET ให้ถอดรหัสข้อความนี้</p><div class="cipher-text">VHFUHW</div><p class="cipher-hint">คำใบ้: ใช้ Caesar Cipher (ROT-3) เลื่อนตัวอักษรภาษาอังกฤษถอยหลัง 3 ตำแหน่ง</p><p class="cipher-foot">DECODE THE MESSAGE TO CONTINUE</p></section>
  </div>
 </div></section>
 <footer class="footer"><span>SECRETEZ · CAREER INVESTIGATION</span><a href="/admin">ADMIN ACCESS ↗</a></footer></main>
@@ -308,13 +309,15 @@ function renderWheel(prizes,weights){
  let cumulative=0;const stops=colors.map((color,i)=>{const start=cumulative/total*360;cumulative+=wheelWeights[i];return color+" "+start+"deg "+(cumulative/total*360)+"deg"}).join(",");
  $("wheelDisc").style.background="conic-gradient("+stops+")";
  const list=$("wheelPrizeList");list.replaceChildren();
- wheelPrizes.forEach((prize,i)=>{const item=document.createElement("div");item.className="wheel-prize";const number=document.createElement("strong");number.textContent=String(i+1).padStart(2,"0");const label=document.createElement("span");label.textContent=prize;item.append(number,label);list.append(item)});
+ const totalWeight=wheelWeights.reduce((sum,value)=>sum+value,0)||wheelWeights.length;
+ wheelPrizes.forEach((prize,i)=>{const item=document.createElement("div");item.className="wheel-prize";const number=document.createElement("strong");number.textContent="ช่อง "+String(i+1).padStart(2,"0");const label=document.createElement("span");label.textContent=prize;const rate=document.createElement("small");rate.textContent=(wheelWeights[i]/totalWeight*100).toFixed(2).replace(/\.?0+$/,"")+"% โอกาสดรอป";item.append(number,label,rate);list.append(item)});
 }
 function setWheelSpins(value){
  wheelSpinsRemaining=Math.max(0,Number(value)||0);
  $("wheelSpinsLeft").textContent=String(wheelSpinsRemaining);
  $("spinWheelBtn").disabled=wheelSpinsRemaining<=0||wheelSpinning;
  $("spinWheelBtn").textContent=wheelSpinsRemaining>0?"SPIN THE WHEEL":"NO SPINS LEFT";
+ $("secretDropAlert").classList.toggle("hidden",wheelSpinsRemaining>0);
 }
 
 
