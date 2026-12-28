@@ -252,7 +252,7 @@ Deno.serve(async (req: Request) => {
         return out({ ok: true, bonusSpins: Number(current.wheel_bonus_spins || 0) + amount });
       }
       if (route === "admin-overview" && req.method === "GET") {
-        const { data, error } = await db.from("career_assessments").select("id,respondent_name,answers,submitted_at,telegram_sent,telegram_error,wheel_unlocked_at,wheel_spins_used,wheel_bonus_spins").order("submitted_at", { ascending: false });
+        const { data, error } = await db.from("career_assessments").select("id,respondent_name,answers,submitted_at,telegram_sent,telegram_error,wheel_unlocked_at,wheel_spins_used,wheel_bonus_spins,secret_reward_claimed_at").order("submitted_at", { ascending: false });
         if (error) throw error;
         return out({ participants, questions, submissions: data ?? [] });
       }
