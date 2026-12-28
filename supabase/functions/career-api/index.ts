@@ -34,9 +34,9 @@ async function isAdmin(req: Request) {
   } catch { return false; }
 }
 async function getRewardSettings() {
-  const { data, error } = await db.from("career_reward_settings").select("reward_code,reward_message,enabled,secret_code,wheel_prizes").eq("id", true).maybeSingle();
+  const { data, error } = await db.from("career_reward_settings").select("reward_code,reward_message,enabled,secret_code,wheel_prizes,wheel_prize_weights").eq("id", true).maybeSingle();
   if (error) throw error;
-  return data ?? { reward_code: "", reward_message: "", enabled: false, secret_code: "", wheel_prizes: ["โบนัสพิเศษ", "ของรางวัลลับ", "รางวัลปลอบใจ", "ลองใหม่รอบหน้า"] };
+  return data ?? { reward_code: "", reward_message: "", enabled: false, secret_code: "", wheel_prizes: ["โบนัสพิเศษ", "ของรางวัลลับ", "รางวัลปลอบใจ", "ลองใหม่รอบหน้า"], wheel_prize_weights: [25,25,25,25] };
 }
 const participants: Record<string,string> = { phupha: "ภูผา", gunner: "กันเนอร์", ploom: "ปลื้ม" };
 const participantOrder = ["phupha", "gunner", "ploom"];
@@ -143,6 +143,7 @@ Deno.serve(async (req: Request) => {
         ok: true,
         alreadyUnlocked: !data,
         prizes: Array.isArray(settings.wheel_prizes) ? settings.wheel_prizes : [],
+        weights: Array.isArray(settings.wheel_prize_weights) && settings.wheel_prize_weights.length === (Array.isArray(settings.wheel_prizes) ? settings.wheel_prizes.length : 0) ? settings.wheel_prize_weights : (settings.wheel_prizes || []).map(() => 1),
         spinsRemaining: Math.max(0, 1 + Number(record.wheel_bonus_spins || 0) - Number(record.wheel_spins_used || 0))
       });
     }
@@ -187,6 +188,7 @@ Deno.serve(async (req: Request) => {
         return out({
           secretCode: settings.secret_code || "",
           prizes: Array.isArray(settings.wheel_prizes) ? settings.wheel_prizes : [],
+          weights: Array.isArray(settings.wheel_prize_weights) ? settings.wheel_prize_weights : [],
         });
       }
       if (route === "admin-wheel-settings" && req.method === "POST") {
@@ -194,9 +196,13 @@ Deno.serve(async (req: Request) => {
         const prizes = Array.isArray(body.prizes)
           ? body.prizes.map((value: unknown) => String(value ?? "").trim()).filter((value: string) => value.length > 0)
           : [];
+        const weights = Array.isArray(body.weights) ? body.weights.map((value: unknown) => Number(value)) : prizes.map(() => 1);
         if (secretCode.length < 4) return out({ error: "secret_code_must_be_at_least_4_characters" }, 400);
         if (prizes.length < 2 || prizes.length > 16 || prizes.some((value: string) => value.length > 80)) {
           return out({ error: "wheel_requires_2_to_16_prizes_each_max_80_characters" }, 400);
+        }
+        if (weights.length !== prizes.length || weights.some((value: number) => !Number.isFinite(value) || value < 0 || value > 100000) || weights.every((value: number) => value === 0)) {
+          return out({ error: "weights_must_match_prizes_and_include_a_positive_value" }, 400);
         }
         const current = await getRewardSettings();
         const { error } = await db.from("career_reward_settings").upsert({
@@ -206,6 +212,7 @@ Deno.serve(async (req: Request) => {
           enabled: current.enabled === true,
           secret_code: secretCode,
           wheel_prizes: prizes,
+          wheel_prize_weights: weights,
           updated_at: new Date().toISOString()
         }, { onConflict: "id" });
         if (error) throw error;
