@@ -47,26 +47,11 @@ async function getNextParticipant() {
   return participantOrder.find(id => !completed.has(id)) ?? null;
 }
 const questions = [
-  "ถ้าต้องอธิบายตัวตนของ {name} ทั้งบุคลิก นิสัย วิธีคิด และจุดเด่น คุณจะอธิบายว่าอย่างไร? ขอเหตุการณ์จริงที่แสดงให้เห็นชัดเจน",
-  "คุณคิดว่า {name} ถนัดหรือสนใจอะไรเป็นพิเศษ และมีจุดแข็งหรือจุดที่ควรพัฒนาอะไรบ้าง? เล่าตัวอย่างจากสิ่งที่เคยเห็น",
-  "ในอนาคตคุณคิดว่าอาชีพหรือสายงานแบบไหนเหมาะกับ {name} มากที่สุด เพราะอะไร? อธิบายโดยเชื่อมโยงกับนิสัย ความสามารถ ความสนใจ และยกหลักฐานประกอบ"
+  "{name} เป็นคนยังไง? ทำไมถึงคิดว่าเขาเป็นคนแบบนั้น? เล่าจากสิ่งที่คุณรู้จักหรือเคยพบเจอจริง"
 ];
 const questionFor = (index: number, participant: string) => questions[index].replaceAll("{name}", participants[participant]);
 function validateAnswer(value: string): string | null {
-  const text = String(value ?? "").trim();
-  const chars = Array.from(text);
-  if (chars.length < 50) return "minimum_50_characters";
-  const meaningful = Array.from(text.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, ""));
-  if (meaningful.length < 35) return "too_little_meaningful_text";
-  const normalized = meaningful.map(c => c.toLocaleLowerCase());
-  if (new Set(normalized).size < 10) return "too_few_unique_characters";
-  const counts = new Map<string, number>();
-  for (const c of normalized) counts.set(c, (counts.get(c) ?? 0) + 1);
-  if (Math.max(...counts.values()) / normalized.length > 0.45) return "excessive_character_repetition";
-  const compact = normalized.join("");
-  if (/(.)\1{7,}/u.test(compact)) return "repeated_character_run";
-  if (/(.{2,12})\1{3,}/u.test(compact)) return "repeated_phrase";
-  return null;
+  return Array.from(String(value ?? "").trim()).length < 20 ? "minimum_20_characters" : null;
 }
 function splitTextSafely(value: string, maxCodePoints: number): string[] {
   const characters = Array.from(value);
@@ -84,15 +69,14 @@ async function telegram(respondentName: string, answers: string[]) {
   if (!token || !chatId) throw new Error("Telegram is not configured");
   const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const chunks: string[] = [];
-  const header = "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n📋 <b>แบบประเมิน:</b> ครบทั้ง 3 คน (9 คำถาม)\n🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n";
+  const header = "🧭 <b>SECRETEZ — CAREER INVESTIGATION</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เข้าร่วม:</b> " + escapeHtml(respondentName) + "\n📋 <b>แบบประเมิน:</b> ครบทั้ง 3 คน (3 คำถาม)\n🕒 <b>ส่งเมื่อ:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n";
   let current = header;
   for (let i = 0; i < answers.length; i++) {
-    const person = participantOrder[Math.floor(i / 3)];
-    const questionIndex = i % 3;
-    const personHeading = questionIndex === 0 ? "\n🎯 <b>ความคิดเห็นเกี่ยวกับ" + participants[person] + "</b>\n" : "";
+    const person = participantOrder[i];
+    const personHeading = "\n🎯 <b>ความคิดเห็นเกี่ยวกับ" + participants[person] + "</b>\n";
     const answerParts = splitTextSafely(String(answers[i]).trim(), 2400);
     for (let part = 0; part < answerParts.length; part++) {
-      const questionHeading = part === 0 ? "<b>" + String(questionIndex + 1).padStart(2, "0") + ". " + questionFor(questionIndex, person) + "</b>\n" : "<i>(คำตอบต่อเนื่อง)</i>\n";
+      const questionHeading = part === 0 ? "<b>" + questionFor(0, person) + "</b>\n" : "<i>(คำตอบต่อเนื่อง)</i>\n";
       const section = (part === 0 ? personHeading : "") + questionHeading + escapeHtml(answerParts[part]) + "\n\n";
       if (current.length + section.length > 3900) { chunks.push(current); current = header; }
       current += section;
@@ -115,7 +99,7 @@ Deno.serve(async (req: Request) => {
       const respondentName = String(body.respondentName ?? "").trim().slice(0, 80);
       const answers = body.answers;
       if (!respondentName) return out({ error: "respondent_name_required" }, 400);
-      if (!Array.isArray(answers) || answers.length !== 9 || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || Array.from(v).length > 5000)) return out({ error: "all_nine_answers_required" }, 400);
+      if (!Array.isArray(answers) || answers.length !== 3 || answers.some((v: unknown) => typeof v !== "string" || !v.trim() || Array.from(v).length > 5000)) return out({ error: "all_three_answers_required" }, 400);
       const invalidAnswers = answers.map((answer: string, index: number) => ({ question: index + 1, reason: validateAnswer(answer) })).filter((item: { question: number; reason: string | null }) => item.reason !== null);
       if (invalidAnswers.length) return out({ error: "answer_quality_validation_failed", invalidAnswers }, 400);
       const { data, error } = await db.from("career_assessments").insert({ respondent_name: respondentName, answers }).select("id").single();
