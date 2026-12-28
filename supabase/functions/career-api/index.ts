@@ -89,6 +89,19 @@ async function telegram(respondentName: string, answers: string[]) {
     if (!response.ok || !result.ok) throw new Error("Telegram API " + response.status + ": " + String(result.description ?? "Unknown error"));
   }
 }
+async function telegramEvent(message: string) {
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
+  const chatId = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
+  if (!token || !chatId) throw new Error("Telegram is not configured");
+  const response = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: "HTML", disable_web_page_preview: true })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) throw new Error("Telegram API " + response.status + ": " + String(result.description ?? "Unknown error"));
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   const route = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
@@ -129,9 +142,15 @@ Deno.serve(async (req: Request) => {
       if (Number(assessment.wheel_spins_used || 0) < 5 + Number(assessment.wheel_bonus_spins || 0)) return out({ error: "spins_not_completed" }, 403);
       if (assessment.secret_reward_claimed_at) return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
       const { data, error } = await db.from("career_assessments").update({ secret_reward_claimed_at: new Date().toISOString() })
-        .eq("id", assessmentId).is("secret_reward_claimed_at", null).select("id").maybeSingle();
+        .eq("id", assessmentId).is("secret_reward_claimed_at", null).select("id,respondent_name").maybeSingle();
       if (error) throw error;
-      if (data) return out({ ok: true, reward: "100 บาท", alreadyClaimed: false });
+      if (data) {
+        const safeName = String(data.respondent_name || "ไม่ระบุชื่อ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        try {
+          await telegramEvent("🏆 <b>SECRETEZ — SECRET REWARD WON</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เล่น:</b> " + safeName + "\n💰 <b>รางวัล:</b> 100 บาท\n✅ <b>สถานะ:</b> ถอดรหัส Caesar Cipher ถูกต้อง\n📦 <b>ขั้นตอนถัดไป:</b> เตรียมมอบรางวัลให้ผู้เล่น\n🕒 <b>เวลา:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n<i>ระบบบันทึกการชนะแล้ว แต่ยังไม่ได้โอนเงินอัตโนมัติ</i>");
+        } catch (notifyError) { console.error("[SECRETEZ TELEGRAM SECRET REWARD]", notifyError); }
+        return out({ ok: true, reward: "100 บาท", alreadyClaimed: false, notificationSent: true });
+      }
       return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
     }
 
@@ -177,6 +196,14 @@ Deno.serve(async (req: Request) => {
       if (!data?.ok) {
         const status = data?.error === "no_spins_remaining" ? 409 : data?.error === "assessment_not_found" ? 404 : 400;
         return out({ error: data?.error || "spin_failed" }, status);
+      }
+      if (Number(data.spinsRemaining) === 0 && data.replayed !== true) {
+        try {
+          const { data: player, error: playerError } = await db.from("career_assessments").select("respondent_name").eq("id", assessmentId).maybeSingle();
+          if (playerError) throw playerError;
+          const safeName = String(player?.respondent_name || "ไม่ระบุชื่อ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          await telegramEvent("🎡 <b>SECRETEZ — WHEEL COMPLETED</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เล่น:</b> " + safeName + "\n🎯 <b>สถานะ:</b> หมุนวงล้อครบทุกสิทธิ์แล้ว\n🔐 <b>ขั้นตอนถัดไป:</b> เข้าสู่ภารกิจถอดรหัส Caesar Cipher เพื่อปลดล็อกรางวัล 100 บาท\n🕒 <b>เวลา:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━");
+        } catch (notifyError) { console.error("[SECRETEZ TELEGRAM WHEEL COMPLETED]", notifyError); }
       }
       return out(data);
     }
