@@ -146,10 +146,12 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       if (data) {
         const safeName = String(data.respondent_name || "ไม่ระบุชื่อ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        let notificationSent = false;
         try {
           await telegramEvent("🏆 <b>SECRETEZ — SECRET REWARD WON</b>\n━━━━━━━━━━━━━━━━━━━━\n👤 <b>ผู้เล่น:</b> " + safeName + "\n💰 <b>รางวัล:</b> 100 บาท\n✅ <b>สถานะ:</b> ถอดรหัส Caesar Cipher ถูกต้อง\n📦 <b>ขั้นตอนถัดไป:</b> เตรียมมอบรางวัลให้ผู้เล่น\n🕒 <b>เวลา:</b> " + new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }) + "\n━━━━━━━━━━━━━━━━━━━━\n<i>ระบบบันทึกการชนะแล้ว แต่ยังไม่ได้โอนเงินอัตโนมัติ</i>");
+          notificationSent = true;
         } catch (notifyError) { console.error("[SECRETEZ TELEGRAM SECRET REWARD]", notifyError); }
-        return out({ ok: true, reward: "100 บาท", alreadyClaimed: false, notificationSent: true });
+        return out({ ok: true, reward: "100 บาท", alreadyClaimed: false, notificationSent });
       }
       return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
     }
