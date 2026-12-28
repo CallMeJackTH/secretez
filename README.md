@@ -6,6 +6,7 @@ A private, three-person perspective questionnaire about PhuPha, Gunner, and Ploo
 
 - Human-check flow: two image challenges followed by the short fishing interaction.
 - The respondent enters their name.
+- Five timed multiple-choice logic riddles appear before the main questions; each has an 8-second countdown. A wrong answer or timeout restarts the five-riddle challenge.
 - Exactly three open-ended answers: one question about each person.
 - Each answer must contain at least 20 characters.
 - Drafts are saved in the respondent's current browser/device.
