@@ -5,7 +5,7 @@ begin
  select coalesce(wheel_prizes,'[]'::jsonb),coalesce(wheel_prize_weights,'[]'::jsonb) into prizes,weights from public.career_reward_settings where id=true;
  if prizes is not null then
   foreach prize_name in array array['0 บาท','10 บาท','100 บาท'] loop
-   if not (prizes @> jsonb_build_array(prize_name)) then prizes:=prizes||jsonb_build_array(prize_name);weights:=weights||'[1]'::jsonb;end if;
+   if not (prizes @> jsonb_build_array(prize_name)) then prizes:=prizes||jsonb_build_array(prize_name);weights:=weights||'[0]'::jsonb;end if;
   end loop;
   update public.career_reward_settings set wheel_prizes=prizes,wheel_prize_weights=weights where id=true;
  end if;
