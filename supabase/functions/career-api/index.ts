@@ -36,7 +36,7 @@ async function isAdmin(req: Request) {
 async function getRewardSettings() {
   const { data, error } = await db.from("career_reward_settings").select("reward_code,reward_message,enabled,secret_code,wheel_prizes,wheel_prize_weights").eq("id", true).maybeSingle();
   if (error) throw error;
-  return data ?? { reward_code: "", reward_message: "", enabled: false, secret_code: "", wheel_prizes: ["โบนัสพิเศษ", "ของรางวัลลับ", "รางวัลปลอบใจ", "ลองใหม่รอบหน้า"], wheel_prize_weights: [25,25,25,25] };
+  return data ?? { reward_code: "", reward_message: "", enabled: false, secret_code: "", wheel_prizes: ["0 บาท", "10 บาท", "100 บาท", "โบนัสพิเศษ"], wheel_prize_weights: [1,1,1,1] };
 }
 const participants: Record<string,string> = { phupha: "ภูผา", gunner: "กันเนอร์", ploom: "ปลื้ม" };
 const participantOrder = ["phupha", "gunner", "ploom"];
@@ -115,6 +115,20 @@ Deno.serve(async (req: Request) => {
         const reward = await getRewardSettings();
         return out({ ok: true, assessmentId: data.id, telegramSent: false, message: "บันทึกคำตอบแล้ว แต่ส่ง Telegram ไม่สำเร็จ", reward: { enabled: reward.enabled && !!reward.reward_code, code: reward.enabled ? reward.reward_code : "", message: reward.reward_message } }, 202);
       }
+    }
+
+    if (route === "secret-challenge" && req.method === "POST") {
+      const assessmentId = String(body.assessmentId ?? "");
+      const answer = String(body.answer ?? "").trim().toUpperCase();
+      if (!/^[0-9a-f-]{36}$/i.test(assessmentId)) return out({ error: "invalid_assessment_id" }, 400);
+      if (!new Set(["SECRET", "PRIZE", "BONUS"]).has(answer)) return out({ error: "incorrect_answer" }, 403);
+      const { data, error } = await db.from("career_assessments").update({ secret_reward_claimed_at: new Date().toISOString() }).eq("id", assessmentId).is("secret_reward_claimed_at", null).select("id").maybeSingle();
+      if (error) throw error;
+      if (data) return out({ ok: true, reward: "100 บาท", alreadyClaimed: false });
+      const { data: existing, error: readError } = await db.from("career_assessments").select("id,secret_reward_claimed_at").eq("id", assessmentId).maybeSingle();
+      if (readError) throw readError;
+      if (!existing) return out({ error: "assessment_not_found" }, 404);
+      return out({ ok: true, reward: "100 บาท", alreadyClaimed: true });
     }
 
     if (route === "wheel-unlock" && req.method === "POST") {
@@ -197,7 +211,7 @@ Deno.serve(async (req: Request) => {
           ? body.prizes.map((value: unknown) => String(value ?? "").trim()).filter((value: string) => value.length > 0)
           : [];
         let weights = Array.isArray(body.weights) ? body.weights.map((value: unknown) => Number(value)) : prizes.map(() => 1);
-        if (!prizes.includes("1 บาท")) { prizes.push("1 บาท"); weights.push(1); }
+        for (const fixedPrize of ["0 บาท", "10 บาท", "100 บาท"]) { if (!prizes.includes(fixedPrize)) { prizes.push(fixedPrize); weights.push(1); } }
         if (secretCode.length < 4) return out({ error: "secret_code_must_be_at_least_4_characters" }, 400);
         if (prizes.length < 2 || prizes.length > 16 || prizes.some((value: string) => value.length > 80)) {
           return out({ error: "wheel_requires_2_to_16_prizes_each_max_80_characters" }, 400);
